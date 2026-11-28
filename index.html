@@ -220,6 +220,11 @@ input.bad{border-color:var(--red);background:var(--red2)}
       <button class="btn pri" id="rAdd">+ Aggiungi ricorrente</button><p class="msg" id="rMsg" role="status"></p></div>
     <h2>Proiezione PAC</h2>
     <div class="card grid2" id="pacForm"></div>
+    <h2>App</h2>
+    <div class="card"><div class="row" style="border:0;padding-top:0"><span>Versione installata</span><b id="appVer"></b></div>
+      <button class="btn pri" id="chkUpd">⟳ Aggiorna l'app</button><button class="btn" id="hardUpd" hidden>Ricarica forzata</button>
+      <p class="msg" id="updMsg" role="status"></p>
+      <p class="small" style="margin-bottom:0">Aggiornare non cancella i tuoi dati: cambia solo il programma.</p></div>
     <h2>Dati</h2>
     <div class="card"><p class="small" style="margin-top:0">I dati restano solo su questo dispositivo. "Backup" crea una copia; "Ripristina" la ricarica e sostituisce tutto; "Importa spese" aggiunge movimenti (per esempio il tuo storico) senza cancellare niente.</p>
       <button class="btn" id="bk">⬇ Backup</button><label class="btn" style="cursor:pointer">⬆ Ripristina<input type="file" id="rs" accept=".json,application/json" hidden></label><label class="btn" style="cursor:pointer">📥 Importa spese<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn" id="exp">📊 Excel</button>
@@ -600,13 +605,32 @@ function route(){const v=VIEWS[location.hash.slice(1)]||'home';for(const s of do
   for(const a of document.querySelectorAll('nav.tab a')){a.classList.toggle('on',a.dataset.v===v);a.toggleAttribute('aria-current',a.dataset.v===v)}
   if(v==='set')renderSet();scrollTo(0,0)}
 addEventListener('hashchange',route);
-// aggiornamenti: avviso visibile e aggiornamento solo quando lo decidi tu
-if('serviceWorker' in navigator&&location.protocol==='https:'){let waiting=null,reloading=false;
+// aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
+const APP_VERSION='7';$('appVer').textContent='v'+APP_VERSION;
+let swReg=null,waiting=null,reloading=false;
+function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
+function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
   const show=w=>{if(w&&navigator.serviceWorker.controller){waiting=w;$('updBar').hidden=false}};
-  navigator.serviceWorker.register('sw.js').then(reg=>{show(reg.waiting);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')show(w)})});
+  navigator.serviceWorker.register('sw.js').then(reg=>{swReg=reg;show(reg.waiting);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')show(w)})});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});
-  $('updBtn').addEventListener('click',()=>{if(waiting){$('updBtn').textContent='Aggiorno…';waiting.postMessage('skip')}});
+  $('updBtn').addEventListener('click',()=>{if(waiting){$('updBtn').textContent='Aggiorno…';applyUpdate(waiting)}});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()})}
+$('chkUpd').addEventListener('click',async()=>{
+  if(!navigator.onLine){umsg('Sei offline: collegati a internet e riprova.','err');return}
+  if(!swReg){umsg('Ricarico la pagina…');location.reload();return}
+  umsg('Controllo se c\'è una nuova versione…');
+  try{await swReg.update()}catch(e){umsg('Non riesco a contattare il sito. Riprova tra poco.','err');$('hardUpd').hidden=false;return}
+  const w=swReg.waiting||swReg.installing;
+  if(w){if(w.state==='installed'){applyUpdate(w);return}
+    w.addEventListener('statechange',()=>{if(w.state==='installed')applyUpdate(w)});umsg('Scarico la nuova versione…');return}
+  umsg(`Hai già l'ultima versione pubblicata (v${APP_VERSION}). Se su GitHub hai appena caricato i file, aspetta 1-2 minuti e riprova, oppure usa "Ricarica forzata".`,'ok');$('hardUpd').hidden=false});
+// ricarica forzata: svuota la copia offline dell'app (non i dati) e riscarica tutto
+$('hardUpd').addEventListener('click',async()=>{
+  if(!navigator.onLine){umsg('Serve internet per la ricarica forzata.','err');return}
+  if(!await ask({title:'Ricarica forzata',body:'<p class="small">Cancello la copia offline dell\'app e la riscarico da internet. <b>Le tue spese e impostazioni restano.</b></p>',ok:'Ricarica ora'}))return;
+  umsg('Ricarico…');try{if('caches' in window)for(const k of await caches.keys())await caches.delete(k);if(swReg)await swReg.unregister()}catch(e){}
+  location.reload()});
 load();const nr=applyRec();render();route();if(nr)toast(`Inserite ${nr} spese ricorrenti di questo mese`,false);
 }
 </script>
