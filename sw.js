@@ -1,6 +1,6 @@
 // Service worker: app installabile e utilizzabile offline.
 // Quando pubblichi una nuova versione, aumenta il numero qui sotto: l'app mostrerà "Nuova versione disponibile".
-const VERSION = 'spese-v7';
+const VERSION = 'spese-v8';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 // Libreria Excel: salvata in cache alla prima apertura online, così l'esportazione funziona anche offline.
 const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';

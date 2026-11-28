@@ -179,7 +179,9 @@ input.bad{border-color:var(--red);background:var(--red2)}
       <div class="grid2" id="accForm"></div><p class="msg" id="accMsg" role="status"></p></div>
     <h2>Obiettivo di risparmio</h2>
     <div class="card"><div style="display:flex;justify-content:space-between"><span id="gTxt"></span><b id="gPct"></b></div><div class="meter"><i id="gBar"></i></div><div class="small" id="gNote"></div>
-      <label class="field" for="gGoal">Obiettivo (€)</label><input class="num" id="gGoal" inputmode="decimal"></div>
+      <div class="grid2"><div><label class="field" for="gGoal">Obiettivo (€)</label><input class="num" id="gGoal" inputmode="decimal"></div>
+      <div><label class="field" for="gDate">Da raggiungere entro</label><input class="num" type="month" id="gDate"></div></div>
+      <div id="gPlan" class="impact" style="margin-top:.75rem" aria-live="polite"></div></div>
     <h2>Salvadanaio degli avanzi</h2>
     <div class="card"><p class="small" style="margin-top:0">Somma, settimana per settimana, quanto è avanzato (o mancato) rispetto alla quota di quel mese.</p>
       <label class="field" for="pgStart">Conta a partire dalla settimana del</label><input type="date" id="pgStart" class="num">
@@ -270,7 +272,7 @@ const ICONS=['🏠','💡','🛒','🚌','🚆','⛽','📱','💊','💈','🍽
 const cat0=k=>S.cats.find(c=>c.k===k)||{k,l:'Senza categoria',i:'•',g:'extra',q:0};
 const hasCat=k=>S.cats.some(c=>c.k===k);
 const newKey=l=>(l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'cat')+'-'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
-const DEF={v:5,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0}};
+const DEF={v:5,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:''};
 const KEY='lemiespese-v1';
 let S=structuredClone(DEF),M={},curM=ym(new Date()),undo=null;
 const $=id=>document.getElementById(id);
@@ -418,13 +420,14 @@ $('sDel').addEventListener('click',()=>{for(const mk in M){const i=M[mk].items.f
 function row(it,long){const c=cat0(it.c);const d=pd(it.d).toLocaleDateString('it-IT',long?{weekday:'short',day:'numeric',month:'short'}:{weekday:'long',day:'numeric'});
   return `<li><button class="item" data-e="${esc(it.id)}" aria-label="Modifica: ${esc(c.l)}, ${esc(eur(it.a))}"><span class="ico" aria-hidden="true">${c.i}</span><span class="t">${esc(c.l)}<small>${it.r?'<span class="tag">🔁 Ricorrente</span>':''}${esc(d)}${it.n?' · '+esc(it.n):''}</small></span><span class="amt">${eur(it.a)}</span><span class="chev" aria-hidden="true">›</span></button></li>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)openSheet(b.dataset.e)});
+function planLine(){const p=goalPlan();if(!p.n)return '';return `<p class="small" style="margin:.5rem 0 0">🎯 Per l'obiettivo entro ${esc(p.last)}: <b>${esc(eur(p.month))}/mese</b>${p.rb>0&&p.month>p.rb+.005?` · ${esc(eur(p.month-p.rb))} in più del budget`:''} · <a href="#obiettivi">dettagli</a></p>`}
 function groupsHTML(k){const now=new Date(),cur=ym(now),dim=new Date(+k.slice(0,4),+k.slice(5,7),0).getDate(),pace=k===cur?now.getDate()/dim:null;
   if(!income(k))return '<div class="card small">Inserisci le entrate in Impostazioni per vedere Spendibile, Speso e Residuo.</div>';
   return budget(k).map(b=>{const risp=b.k==='risp',p=b.spend>0?Math.min(100,b.s/b.spend*100):0,mc=risp?(b.st.c==='done'?'':'warn'):b.st.c==='ok'?'':b.st.c;
     return `<div class="grp"><div class="hd"><b>${b.l} <span class="pct">${b.pct}%</span></b></div>
     <div class="flow"><div><div class="v">${eur(b.spend)}</div><div class="l">${risp?'Obiettivo':'Spendibile'}</div></div><div class="op">${risp?'':'−'}</div><div><div class="v">${eur(b.s)}</div><div class="l">${risp?'Versato':'Speso'}</div></div><div class="op">=</div><div class="res"><div class="v ${!risp&&b.left<0?'neg':''}">${eur(risp?Math.max(0,b.spend-b.s):b.left)}</div><div class="l">${risp?'Da versare':'Residuo'}</div></div></div>
     <div class="meter ${mc}" role="progressbar" aria-label="${b.l}: usato ${Math.round(p)}%" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i>${pace!=null&&!risp?`<span class="pace" style="left:${pace*100}%" title="Oggi"></span>`:''}</div>
-    <span class="state ${b.st.c}"><span class="i" aria-hidden="true">${b.st.i}</span>${esc(b.st.t)}</span></div>`}).join('')+(pace!=null?'<p class="small">La linea verticale sulla barra indica a che punto del mese sei oggi.</p>':'')}
+    <span class="state ${b.st.c}"><span class="i" aria-hidden="true">${b.st.i}</span>${esc(b.st.t)}</span>${risp&&k===cur?planLine():''}</div>`}).join('')+(pace!=null?'<p class="small">La linea verticale sulla barra indica a che punto del mese sei oggi.</p>':'')}
 // ---------- schermate
 function render(){
   const now=new Date(),cur=ym(now),m0=monday(now),days=[...Array(7)].map((_,i)=>{const d=new Date(m0);d.setDate(d.getDate()+i);return iso(d)}),td=iso(now);
@@ -470,23 +473,44 @@ $('mPrev').addEventListener('click',()=>{const[y,m]=curM.split('-').map(Number);
 $('mNext').addEventListener('click',()=>{const[y,m]=curM.split('-').map(Number);curM=ym(new Date(y,m,1));render()});
 // ---------- saldi, obiettivo, proiezione
 const ACC=[['cc','Conto corrente'],['inv','Investimenti (PAC)'],['liq','Fondo liquidità']];
+// quanto versare al mese per raggiungere l'obiettivo entro la data scelta
+function goalPlan(){const have=ACC.filter(([k])=>S.accIn[k]).reduce((a,[k])=>a+S.acc[k],0),miss=S.goal-have,now=new Date(),cur=ym(now),rb=income(cur)*split(cur)[2]/100;
+  if(!S.goal)return{t:'Imposta un obiettivo per sapere quanto versare.'};
+  if(miss<=0)return{t:'Obiettivo raggiunto: non serve versare altro. 🎉',c:'ok',miss:0};
+  const r={miss,rb};
+  if(S.goalDate&&S.goalDate>cur){const[gy,gm]=S.goalDate.split('-').map(Number),n=(gy-now.getFullYear())*12+(gm-(now.getMonth()+1));r.n=n;r.month=miss/n;r.week=r.month*12/52;
+    r.first=mName(ym(new Date(now.getFullYear(),now.getMonth()+1,1)));r.last=mName(S.goalDate)}
+  else if(S.goalDate&&S.goalDate<=cur)r.past=true;
+  if(rb>0)r.eta=ym(new Date(now.getFullYear(),now.getMonth()+Math.ceil(miss/rb),1));
+  return r}
+function renderPlan(){const p=goalPlan(),el=$('gPlan');el.className='impact';
+  if(p.t){el.textContent=p.t;return}
+  let h='';
+  if(p.n){h+=`Per arrivare a <b>${esc(eur(S.goal))}</b> entro <b>${esc(p.last)}</b> devi versare <b>${esc(eur(p.month))} al mese</b> (circa ${esc(eur(p.week))} a settimana), per ${p.n} ${p.n===1?'mese':'mesi'} da ${esc(p.first)}.`;
+    if(p.rb>0){const d=p.month-p.rb;h+=d>0.005?`<br>Il tuo budget Risparmi è ${esc(eur(p.rb))} al mese: <b>ti mancano ${esc(eur(d))} al mese</b>. Puoi alzare la % Risparmi o spostare la data.`:`<br>Il tuo budget Risparmi (${esc(eur(p.rb))} al mese) basta, con ${esc(eur(-d))} di margine.`;if(d>0.005)el.classList.add('warn')}}
+  else h+=p.past?'La data scelta è già passata: scegline una futura. ':'Scegli entro quando vuoi raggiungerlo per sapere quanto versare al mese. ';
+  if(p.eta&&!p.n)h+=`<br>Con il budget Risparmi attuale (${esc(eur(p.rb))} al mese) lo raggiungi verso <b>${esc(mName(p.eta))}</b>.`;
+  else if(p.eta&&p.n&&p.eta>S.goalDate)h+=`<br>Al ritmo attuale lo raggiungeresti verso ${esc(mName(p.eta))}.`;
+  el.innerHTML=h}
 function renderPig(){if(document.activeElement!==$('pgStart'))$('pgStart').value=S.pigStart;$('pgStart').max=iso(new Date());const ws=pigWeeks().slice(-6).reverse();
   $('pgList').innerHTML=ws.length?ws.map(w=>`<div class="row"><span>Sett. dal ${esc(w.from.toLocaleDateString('it-IT',{day:'numeric',month:'short'}))}</span><span class="amt ${w.left<0?'neg':'pos'}">${w.left<0?'':'+'}${eur(w.left)} <span class="small">quota ${eur(w.q)}</span></span></div>`).join(''):'<p class="small">Nessuna settimana chiusa nel periodo scelto.</p>'}
 function setPig(d,label){const old=S.pigStart;S.pigStart=iso(monday(pd(d)));persist();undo=()=>{S.pigStart=old};render();toast(`Salvadanaio: conteggio ${label}`,true)}
 $('pgStart').addEventListener('change',e=>{if(e.target.value)setPig(e.target.value,'dal '+pd(e.target.value).toLocaleDateString('it-IT'))});
 $('pgFirst').addEventListener('click',()=>{const ds=all().filter(x=>inQuota(x.c)).map(x=>x.d).sort();if(!ds.length){toast('Nessuna spesa nella quota settimanale da cui partire',false);return}setPig(ds[0],'dalla prima spesa ('+pd(ds[0]).toLocaleDateString('it-IT')+')')});
 $('pgToday').addEventListener('click',()=>setPig(iso(new Date()),'da questa settimana'));
-function renderGoals(){renderPig();
+function renderGoals(){renderPig();if(document.activeElement!==$('gDate'))$('gDate').value=S.goalDate||'';$('gDate').min=ym(new Date(new Date().getFullYear(),new Date().getMonth()+1,1));
   if(!document.activeElement||!document.activeElement.closest('#v-obiettivi')){$('accForm').innerHTML=ACC.map(([k,l])=>`<div><label class="field" for="a-${k}">${l} (€)</label><input class="num" id="a-${k}" data-a="${k}" inputmode="decimal" value="${esc(fmt(S.acc[k]))}">
     <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-ai="${k}" ${S.accIn[k]?'checked':''} style="width:1.25rem;height:1.25rem"> Conta nell'obiettivo</label></div>`).join('');$('gGoal').value=fmt(S.goal)}
   const inc=ACC.filter(([k])=>S.accIn[k]),have=inc.reduce((a,[k])=>a+S.acc[k],0),p=S.goal?have/S.goal:0;
   $('gTxt').textContent=`${eur(have)} di ${eur(S.goal)}`;$('gPct').textContent=Math.round(p*100)+'%';$('gBar').style.width=Math.min(100,p*100)+'%';
   $('gNote').textContent=(inc.length?'Contano: '+inc.map(([,l])=>l).join(' + ')+'. ':'Nessun conto conta nell\'obiettivo: attivane almeno uno sopra. ')+(!S.goal?'Imposta il tuo obiettivo qui sotto.':have>=S.goal?'Obiettivo raggiunto! 🎉':`Mancano ${eur(S.goal-have)}.`);
+  renderPlan();
   const r=S.rate,mr=Math.pow(1+r,1/12)-1,fv=n=>{const mm=n*12;return S.acc.inv*Math.pow(1+mr,mm)+(mr?S.pac*(Math.pow(1+mr,mm)-1)/mr:S.pac*mm)};
   const ages=[35,40,50,60].filter(a=>a>S.age);
   $('pTab').innerHTML=ages.length?ages.map(a=>{const n=a-S.age;return `<div class="row"><span>A ${a} anni</span><span class="amt">${eur(fv(n))} <span class="small">versati ${eur(S.acc.inv+S.pac*12*n)}</span></span></div>`}).join(''):'<div class="small">Nessuna età futura da mostrare.</div>';
   $('pNote').textContent=`Ipotesi: ${eur(S.pac)} al mese, rendimento ${fmt(r*100)}% annuo. Stima non garantita, prima delle tasse e senza inflazione. Parametri in Impostazioni.`}
 $('v-obiettivi').addEventListener('change',e=>{const t=e.target,v=num(t.value);
+  if(t.id==='gDate'){const old=S.goalDate;S.goalDate=t.value||'';persist();undo=()=>{S.goalDate=old};t.blur();render();const p=goalPlan();toast(p.n?`Per l'obiettivo: ${eur(p.month)} al mese`:'Data dell\'obiettivo aggiornata',true);return}
   if(t.dataset.ai){const k=t.dataset.ai,old=S.accIn[k];S.accIn[k]=t.checked?1:0;persist();undo=()=>{S.accIn[k]=old};renderGoals();
     toast(`${ACC.find(a=>a[0]===k)[1]}: ${t.checked?'conta':'non conta più'} nell'obiettivo`,true);return}if(t.dataset.a||t.id==='gGoal'){if(isNaN(v)||v<0){t.classList.add('bad');$('accMsg').textContent='Scrivi un numero, per esempio 5.821,38.';$('accMsg').className='msg err';return}
   t.classList.remove('bad');const old=structuredClone({acc:S.acc,goal:S.goal});if(t.dataset.a)S.acc[t.dataset.a]=v;else S.goal=v;persist();undo=()=>{S.acc=old.acc;S.goal=old.goal};$('accMsg').textContent='';t.blur();renderGoals();toast('Saldo aggiornato',true)}});
@@ -606,7 +630,7 @@ function route(){const v=VIEWS[location.hash.slice(1)]||'home';for(const s of do
   if(v==='set')renderSet();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='7';$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='8';$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
