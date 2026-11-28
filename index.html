@@ -39,6 +39,18 @@ input[type=checkbox]{flex:none;accent-color:var(--blue)}
 .dots{display:flex;gap:.8rem;justify-content:center;margin:1rem 0}.dots i{width:.9rem;height:.9rem;border-radius:50%;border:2px solid var(--ink)}.dots i.on{background:var(--ink)}
 .lock .keys{grid-template-columns:repeat(3,1fr)}
 .hist .row{font-size:.9375rem}
+.shd{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap}
+.smenu-btn{margin:.5rem 0 0}
+.snav{display:none}
+.snav-i{display:flex;gap:.6rem;align-items:center;width:100%;min-height:3rem;padding:.5rem .75rem;border:0;border-radius:.75rem;background:none;text-align:left;font-size:1rem}
+.snav-i span{width:1.6rem;text-align:center}
+.snav-i.on{background:var(--blue2);color:var(--blue);font-weight:700}
+.sset-t{margin-top:.75rem}
+@media(max-width:899px){.snav.open{display:block;position:fixed;top:0;left:0;bottom:0;z-index:45;width:min(18rem,82vw);background:var(--bg);padding:calc(var(--sat) + 1rem) .75rem 1rem;box-shadow:4px 0 24px rgba(0,0,0,.25);overflow:auto;animation:sl .2s ease}
+  .sscrim{position:fixed;inset:0;z-index:44;background:rgba(0,0,0,.4)}}
+@keyframes sl{from{transform:translateX(-100%)}to{transform:none}}
+@media(min-width:900px){main.wide{max-width:60rem}.slayout{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:1.5rem;align-items:start}
+  .snav{display:block;position:sticky;top:4rem;border:1px solid var(--line);border-radius:1rem;padding:.5rem}.smenu-btn{display:none!important}.sscrim{display:none!important}}
 .btn.danger{background:var(--red);border-color:var(--red);color:#fff}
 .tag{font-size:.75rem;font-weight:700;color:var(--blue);background:var(--blue2);border-radius:.5rem;padding:.05rem .4rem;margin-right:.3rem}
 .rst{font-size:.8125rem;font-weight:600}.rst.ok{color:var(--ok)}.rst.warn{color:var(--warn)}.rst.mut{color:var(--mut)}
@@ -237,9 +249,12 @@ input.bad{border-color:var(--red);background:var(--red2)}
 
   <!-- IMPOSTAZIONI -->
   <section id="v-set" hidden aria-labelledby="t-set">
-    <h1 id="t-set">Impostazioni</h1>
-    <div class="card" id="install" hidden></div>
-    <h2>Entrate e ripartizione predefinite</h2>
+    <div class="shd"><h1 id="t-set">Impostazioni</h1><button class="btn smenu-btn" id="sMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sNav">☰ <span id="sCurLbl">Entrate e budget</span> ▾</button></div>
+    <div class="slayout">
+      <nav class="snav" id="sNav" aria-label="Sezioni delle impostazioni"><button class="snav-i" data-sec="budget" data-l="Entrate e budget"><span aria-hidden="true">💶</span>Entrate e budget</button><button class="snav-i" data-sec="categorie" data-l="Categorie"><span aria-hidden="true">🏷</span>Categorie</button><button class="snav-i" data-sec="ricorrenti" data-l="Spese ricorrenti"><span aria-hidden="true">🔁</span>Spese ricorrenti</button><button class="snav-i" data-sec="extra" data-l="Entrate extra"><span aria-hidden="true">🎁</span>Entrate extra</button><button class="snav-i" data-sec="pin" data-l="Sicurezza (PIN)"><span aria-hidden="true">🔒</span>Sicurezza (PIN)</button><button class="snav-i" data-sec="cronologia" data-l="Cronologia azioni"><span aria-hidden="true">↶</span>Cronologia azioni</button><button class="snav-i" data-sec="dati" data-l="Dati e backup"><span aria-hidden="true">💾</span>Dati e backup</button><button class="snav-i" data-sec="app" data-l="App e aggiornamenti"><span aria-hidden="true">📲</span>App e aggiornamenti</button></nav>
+      <div class="sbody">
+      <div class="sset" data-s="budget">
+    <h2 class="sset-t">Entrate e budget</h2>
     <div class="card">
       <label class="field" for="sInc">Entrate mensili (stipendio netto, €)</label><input class="num" id="sInc" inputmode="decimal">
       <div class="grid3">
@@ -248,8 +263,8 @@ input.bad{border-color:var(--red);background:var(--red2)}
         <div><label class="field" for="sP2">Risparmi %</label><input class="num" id="sP2" inputmode="numeric"></div>
       </div>
       <fieldset style="border:1px solid var(--line);border-radius:.875rem;padding:.75rem .9rem;margin:1rem 0 0">
-        <legend style="font-weight:700;padding:0 .3rem">Spese di tutti i giorni</legend>
-        <p class="small" style="margin:0 0 .4rem">Quanto vuoi poter spendere per uscite, pranzi, sigarette e imprevisti (le categorie con la spunta "Nella quota settimanale")?</p>
+        <legend style="font-weight:700;padding:0 .3rem">Quota settimanale</legend>
+        <p class="small" style="margin:0 0 .4rem" id="qCats"></p>
         <label class="opt"><input type="radio" name="qMode" value="auto" id="qAuto"> <span><b>Calcolalo tu</b> dalla percentuale dei Desideri<br><span class="small" id="qAutoTxt"></span></span></label>
         <label class="opt"><input type="radio" name="qMode" value="fixed" id="qFixed"> <span><b>Decido io</b> l'importo a settimana</span></label>
         <div id="qFixedBox" style="display:grid;grid-template-columns:minmax(0,10rem) auto;gap:.5rem;align-items:center;margin:.25rem 0 0 2rem"><input class="num" id="sWeek" inputmode="decimal" aria-label="Importo a settimana in euro" placeholder="es. 120"><span class="small">€ a settimana</span></div>
@@ -261,9 +276,13 @@ input.bad{border-color:var(--red);background:var(--red2)}
       <p class="msg" id="sMsg" role="status"></p>
       <button class="btn pri" id="sApply">Salva impostazioni</button>
     </div>
-    <h2>Categorie</h2>
+      </div>
+      <div class="sset" data-s="categorie" hidden>
+    <h2 class="sset-t">Categorie</h2>
     <div class="card"><p class="small" style="margin-top:0">Le categorie sono tue: aggiungile, rinominale, cambia icona e gruppo, o eliminale. Le modifiche si salvano da sole e si possono annullare.</p><div id="catForm"></div></div>
-    <h2>Spese ricorrenti</h2>
+      </div>
+      <div class="sset" data-s="ricorrenti" hidden>
+    <h2 class="sset-t">Spese ricorrenti</h2>
     <div class="card"><p class="small" style="margin-top:0">Si inseriscono da sole ogni mese nel giorno scelto. Se ne elimini una da un mese, non viene ricreata.</p>
       <ul class="list" id="recList"></ul>
       <div class="grid2" style="margin-top:.5rem">
@@ -273,7 +292,9 @@ input.bad{border-color:var(--red);background:var(--red2)}
         <div><label class="field" for="rStart">A partire da</label><select id="rStart" class="num"><option value="next">Dal prossimo mese</option><option value="this">Da questo mese</option></select></div>
       </div>
       <button class="btn pri" id="rAdd">+ Aggiungi ricorrente</button><p class="msg" id="rMsg" role="status"></p></div>
-    <h2>Entrate extra ricorrenti</h2>
+      </div>
+      <div class="sset" data-s="extra" hidden>
+    <h2 class="sset-t">Entrate extra</h2>
     <div class="card"><p class="small" style="margin-top:0">Per esempio la tredicesima a dicembre. Vengono aggiunte da sole nel mese giusto e il calcolo dell'obiettivo ne tiene conto.</p>
       <ul class="list" id="epList"></ul>
       <div class="grid2" style="margin-top:.4rem"><div><label class="field" for="epL">Descrizione</label><input type="text" id="epL" maxlength="40" placeholder="es. Tredicesima"></div>
@@ -281,20 +302,33 @@ input.bad{border-color:var(--red);background:var(--red2)}
         <div><label class="field" for="epM">Mese</label><select class="num" id="epM"></select></div>
         <div><label class="field" for="epD">Dove va</label><select class="num" id="epD"></select></div></div>
       <button class="btn pri" id="epAdd">+ Aggiungi</button><p class="msg" id="epMsg" role="status"></p></div>
-    <h2>Blocco con PIN</h2>
+      </div>
+      <div class="sset" data-s="pin" hidden>
+    <h2 class="sset-t">Sicurezza (PIN)</h2>
     <div class="card" id="pinCard"></div>
-    <h2>Cronologia azioni</h2>
+      </div>
+      <div class="sset" data-s="cronologia" hidden>
+    <h2 class="sset-t">Cronologia azioni</h2>
     <div class="card hist"><p class="small" style="margin-top:0">Le ultime azioni che puoi annullare, dalla più recente.</p><div id="histList"></div></div>
-    <h2>App</h2>
-    <div class="card"><div class="row" style="border:0;padding-top:0"><span>Versione installata</span><b id="appVer"></b></div>
-      <button class="btn pri" id="chkUpd">⟳ Aggiorna l'app</button><button class="btn" id="hardUpd" hidden>Ricarica forzata</button>
-      <p class="msg" id="updMsg" role="status"></p>
-      <p class="small" style="margin-bottom:0">Aggiornare non cancella i tuoi dati: cambia solo il programma.</p></div>
-    <h2>Dati</h2>
+      </div>
+      <div class="sset" data-s="dati" hidden>
+    <h2 class="sset-t">Dati e backup</h2>
     <div class="card"><p class="small" style="margin-top:0">I dati restano solo su questo dispositivo. "Backup" crea una copia; "Ripristina" la ricarica e sostituisce tutto; "Importa spese" aggiunge movimenti (per esempio il tuo storico) senza cancellare niente.</p>
       <button class="btn" id="bk">⬇ Backup</button><label class="btn" style="cursor:pointer">⬆ Ripristina<input type="file" id="rs" accept=".json,application/json" hidden></label><label class="btn" style="cursor:pointer">📥 Importa spese<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn" id="exp">📊 Excel</button>
       <hr style="border:0;border-top:1px solid var(--line);margin:1rem 0 .5rem"><b>Zona pericolosa</b><p class="small" style="margin:.25rem 0 0">Cancella tutte le spese, le categorie e le impostazioni da questo dispositivo.</p><button class="btn danger" id="resetAll">🗑 Reset: cancella tutti i dati</button>
       <p class="msg" id="dMsg" role="status"></p></div>
+        </div>
+      <div class="sset" data-s="app" hidden>
+    <h2 class="sset-t">App e aggiornamenti</h2>
+    <div class="card"><div class="row" style="border:0;padding-top:0"><span>Versione installata</span><b id="appVer"></b></div>
+      <button class="btn pri" id="chkUpd">⟳ Aggiorna l'app</button><button class="btn" id="hardUpd" hidden>Ricarica forzata</button>
+      <p class="msg" id="updMsg" role="status"></p>
+      <p class="small" style="margin-bottom:0">Aggiornare non cancella i tuoi dati: cambia solo il programma.</p></div>
+    <div class="card" id="install" hidden></div>
+      </div>
+      </div>
+    </div>
+    <div class="sscrim" id="sScrim" hidden></div>
   </section>
 </main>
 
@@ -468,7 +502,7 @@ function press(k){if(k==='⌫')ex=ex.slice(0,-1);else{if(ex.length>=24)return;co
     if(/\d/.test(k)){const seg=ex.split(/[÷×−+()]/).pop();if(seg.includes(',')&&seg.split(',')[1].length>=2)return}
     ex+=k}confirm=null;drawSheet()}
 $('keys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)});
-$('sCats').addEventListener('click',e=>{if(e.target.id==='goCats'){closeSheet();return}const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;confirm=null;drawSheet()}});
+$('sCats').addEventListener('click',e=>{if(e.target.id==='goCats'){curSec='categorie';closeSheet();return}const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;confirm=null;drawSheet()}});
 $('sMore').addEventListener('click',()=>{showAll=!showAll;drawSheet()});
 $('sDates').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;if(b.dataset.d==='x'){const d=$('sDate');d.hidden=false;d.value=date;d.max=iso(new Date());d.focus();try{d.showPicker()}catch(_){}}else{date=b.dataset.d;$('sDate').hidden=true}confirm=null;drawSheet()});
 $('sDate').addEventListener('change',e=>{const v=e.target.value;if(v&&v<=iso(new Date())){date=v;confirm=null;drawSheet()}});
@@ -511,7 +545,7 @@ function render(){
   const MM=S.mode==='month',dimC=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
   const W=MM?monthQuota(cur):weekQuota(),wv=all().filter(x=>days.includes(x.d)&&inQuota(x.c)),sp=MM?quotaSpent(cur):wv.reduce((a,x)=>a+x.a,0),left=W-sp,hero=$('hero'),pace=MM?now.getDate()/dimC:(((now.getDay()+6)%7)+1)/7;
   $('t-home').textContent=MM?'Questo mese':'Questa settimana';$('days').hidden=MM;
-  $('qHelp').textContent=MM?'È quanto puoi spendere nel mese nelle categorie "di tutti i giorni" (quelle con la spunta "Nella quota"). Si calcola dai Desideri del mese o dalla quota settimanale che imposti tu (× 52 / 12). Si azzera il primo del mese.':'È quanto puoi spendere a settimana nelle categorie "di tutti i giorni" (quelle con la spunta "Nella quota"). Si calcola dai Desideri del mese o dal valore che imposti tu. Si azzera ogni lunedì.';
+  const qn=S.cats.filter(c=>c.q).map(c=>c.l).join(', ')||'nessuna (scegline in Impostazioni → Categorie)';$('qHelp').textContent=(MM?'È quanto puoi spendere nel mese nelle categorie con la spunta "Nella quota settimanale". Si calcola dai Desideri del mese o dalla quota settimanale che imposti tu (× 52 / 12). Si azzera il primo del mese.':'È quanto puoi spendere a settimana nelle categorie con la spunta "Nella quota settimanale". Si calcola dai Desideri del mese o dal valore che imposti tu. Si azzera ogni lunedì.')+' Categorie incluse: '+qn+'.';
   hero.className='hero';$('hMeter').className='meter';
   if(!S.income&&!S.week){$('hLab').textContent='Benvenuto!';$('hBig').textContent='Inizia qui';$('hSub').innerHTML='Vai in <a href="#impostazioni">Impostazioni</a> e inserisci le entrate: l\'app calcola Spendibile e quota settimanale.';$('hBar').style.width='0'}
   else{const st=left<0?'over':sp>W*pace+.5?'warn':'';if(st){hero.classList.add(st);$('hMeter').classList.add(st)}
@@ -620,7 +654,10 @@ function renderSet(){
   renderExtraPlan();renderPin();renderHist();
   renderInstall()}
 // anteprima immediata: settimana, mese e coerenza con la soglia di conferma
-function qPreview(){const inc=num($('sInc').value)||0,dp=num($('sP1').value)||0,fixed=$('qFixed').checked,w=fixed?(num($('sWeek').value)||0):inc*dp/100*12/52,big=num($('sBig').value)||0;
+function qCatsText(){const q=S.cats.filter(c=>c.q);const el=$('qCats');
+  if(!q.length){el.innerHTML='Nessuna categoria conta ancora nella quota. Scegli quali in <a href="#impostazioni" id="toCatsQ">Categorie</a> con la spunta "Nella quota settimanale".';return}
+  el.innerHTML='Quanto vuoi poter spendere ogni settimana per: '+q.map(c=>`<b>${esc(c.i)} ${esc(c.l)}</b>`).join(', ')+'? <span>Puoi cambiare l\'elenco in <a href="#impostazioni" id="toCatsQ">Categorie</a>.</span>'}
+function qPreview(){qCatsText();const inc=num($('sInc').value)||0,dp=num($('sP1').value)||0,fixed=$('qFixed').checked,w=fixed?(num($('sWeek').value)||0):inc*dp/100*12/52,big=num($('sBig').value)||0;
   const mon=inc*dp/100;$('qAutoTxt').textContent=`${fmt(inc)} € × ${fmt(dp)}% = ${eur(mon)} al mese → ${eur(mon*12/52)} a settimana`;
   $('qFixedBox').style.opacity=fixed?1:.45;$('sWeek').disabled=!fixed;
   $('qPreview').innerHTML=w>0?`👉 Potrai spendere <b>${esc(eur(w))} a settimana</b>, cioè circa <b>${esc(eur(w*52/12))} al mese</b>.`:(fixed?'Scrivi quanto vuoi spendere a settimana.':'Inserisci le entrate e la % Desideri per il calcolo.');
@@ -664,7 +701,7 @@ $('catForm').addEventListener('change',e=>{const t=e.target,k=t.dataset.cg||t.da
   if(t.dataset.cl!==undefined){const l=t.value.trim();if(!l){t.value=c.l;cmsg('Il nome non può essere vuoto.','err');return}if(nameTaken(l,k)){t.value=c.l;cmsg(`Esiste già una categoria "${l}".`,'err');return}}
   const u=snapCats();if(t.dataset.clim!==undefined){const v=t.value.trim()?num(t.value):0;if(isNaN(v)||v<0){t.value=c.lim?fmt(c.lim):'';cmsg('Il limite deve essere un numero, oppure vuoto.','err');return}}
   if(t.dataset.ca!==undefined)c.acc=t.value;else if(t.dataset.clim!==undefined)c.lim=t.value.trim()?num(t.value):0;else if(t.dataset.cg)c.g=t.value;else if(t.dataset.cp)c.p=t.checked?1:0;else if(t.dataset.cq)c.q=t.checked?1:0;else if(t.dataset.cl!==undefined)c.l=t.value.trim();else c.i=t.value.trim().slice(0,4)||'•';
-  persist();undo=u;render();toast(`Categoria aggiornata: ${c.l}${t.dataset.cg?' → '+GM[c.g].l:''}`,true)});
+  persist();undo=u;render();qCatsText();toast(`Categoria aggiornata: ${c.l}${t.dataset.cg?' → '+GM[c.g].l:''}`,true)});
 $('catForm').addEventListener('click',e=>{const t=e.target;
   if(t.id==='catEx'){const u=snapCats();for(const[l,i,g,q]of EXAMPLES)if(!nameTaken(l))S.cats.push({k:newKey(l),l,i,g,q:q||0});persist();undo=u;renderSet();render();toast('Aggiunte le categorie di esempio: modificale come vuoi',true);return}
   if(t.id==='nAdd'){const l=$('nName').value.trim();if(!l){cmsg('Scrivi il nome della categoria.','err');$('nName').focus();return}if(nameTaken(l)){cmsg(`Esiste già una categoria "${l}".`,'err');return}
@@ -868,14 +905,27 @@ document.addEventListener('keydown',e=>{if($('lock').hidden)return;if(/^[0-9]$/.
 $('lockForgot').addEventListener('click',async()=>{if(!await ask({title:'Hai dimenticato il PIN?',danger:true,ok:'Cancella tutti i dati',body:'<p>Senza PIN non puoi entrare. Puoi cancellare tutti i dati e poi ripristinare un backup (Impostazioni → Dati → Ripristina).</p>'}))return;
   try{localStorage.removeItem(KEY)}catch(e){}S=structuredClone(DEF);S.pigStart=iso(monday(new Date()));M={};persist();$('lock').hidden=true;setInert(false);render();toast('Dati cancellati. Ripristina un backup se ne hai uno.',false)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();else if(S.pin&&hiddenAt&&Date.now()-hiddenAt>60000)showLock()});
+document.addEventListener('click',e=>{if(e.target.id==='toCatsQ'){e.preventDefault();setSec('categorie',true)}});
+// ---------- impostazioni divise in sezioni, con menu a tendina a sinistra
+let curSec='budget';
+function setSec(id,focus){curSec=id;for(const el of document.querySelectorAll('.sset'))el.hidden=el.dataset.s!==id;
+  for(const b of document.querySelectorAll('.snav-i')){const on=b.dataset.sec===id;b.classList.toggle('on',on);b.toggleAttribute('aria-current',on)}
+  const b=document.querySelector(`.snav-i[data-sec="${id}"]`);$('sCurLbl').textContent=b?b.dataset.l:'';
+  closeSNav();scrollTo(0,0);if(focus){const h=document.querySelector(`.sset[data-s="${id}"] .sset-t`);if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}}
+function openSNav(){$('sNav').classList.add('open');$('sScrim').hidden=false;$('sMenuBtn').setAttribute('aria-expanded','true');const on=$('sNav').querySelector('.on')||$('sNav').querySelector('button');on.focus()}
+function closeSNav(){if(!$('sNav').classList.contains('open'))return;$('sNav').classList.remove('open');$('sScrim').hidden=true;$('sMenuBtn').setAttribute('aria-expanded','false')}
+$('sMenuBtn').addEventListener('click',()=>$('sNav').classList.contains('open')?closeSNav():openSNav());
+$('sScrim').addEventListener('click',()=>{closeSNav();$('sMenuBtn').focus()});
+$('sNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b)setSec(b.dataset.sec,true)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sNav').classList.contains('open')){closeSNav();$('sMenuBtn').focus()}});
 // ---------- navigazione
 const VIEWS={home:'home',mese:'mese',obiettivi:'obiettivi',impostazioni:'set'};
 function route(){const v=VIEWS[location.hash.slice(1)]||'home';for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;
   for(const a of document.querySelectorAll('nav.tab a')){a.classList.toggle('on',a.dataset.v===v);a.toggleAttribute('aria-current',a.dataset.v===v)}
-  if(v==='set')renderSet();scrollTo(0,0)}
+  document.querySelector('main').classList.toggle('wide',v==='set');if(v==='set'){renderSet();setSec(curSec)}else closeSNav();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='12';$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='14';$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
