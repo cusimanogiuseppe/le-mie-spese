@@ -27,7 +27,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (req.mode === 'navigate') {
     // Pagina: prima la rete (ultima versione), poi la copia salvata se sei offline.
-    e.respondWith(fetch(req).then(res => {
+    // cache:'no-cache' = chiede sempre al sito se c'è una versione nuova (evita la cache di 10 minuti di GitHub Pages)
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); }
       return res;
     }).catch(() => caches.match('./index.html')));

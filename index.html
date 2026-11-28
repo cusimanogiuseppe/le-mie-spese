@@ -208,7 +208,10 @@ input.bad{border-color:var(--red);background:var(--red2)}
     <h2>Movimenti</h2>
     <div class="grid2"><div><label class="field" for="fQ">Cerca</label><input type="text" id="fQ" placeholder="nota o categoria" autocomplete="off"></div>
       <div><label class="field" for="fC">Categoria</label><select class="num" id="fC"></select></div></div>
-    <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" id="fAll" style="width:1.25rem;height:1.25rem"> Cerca in tutti i mesi</label>
+    <div class="chips" id="fG" role="radiogroup" aria-label="Filtra per gruppo"><button class="chip on" role="radio" aria-checked="true" data-fg="">Tutti</button><button class="chip" role="radio" aria-checked="false" data-fg="base">Necessità</button><button class="chip" role="radio" aria-checked="false" data-fg="extra">Desideri</button><button class="chip" role="radio" aria-checked="false" data-fg="risp">Risparmi</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:0 1.25rem">
+    <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" id="fRec" style="width:1.25rem;height:1.25rem"> Solo ricorrenti 🔁</label>
+    <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" id="fAll" style="width:1.25rem;height:1.25rem"> Cerca in tutti i mesi</label></div>
     <p class="small" id="fSum" role="status"></p>
     <ul class="list" id="mList"></ul>
   </section>
@@ -272,14 +275,19 @@ input.bad{border-color:var(--red);background:var(--red2)}
         <div><label class="field" for="sP2">Risparmi %</label><input class="num" id="sP2" inputmode="numeric"></div>
       </div>
       <fieldset style="border:1px solid var(--line);border-radius:.875rem;padding:.75rem .9rem;margin:1rem 0 0">
-        <legend style="font-weight:700;padding:0 .3rem">Quota settimanale</legend>
+        <legend style="font-weight:700;padding:0 .3rem">Quota di spesa</legend>
+        <div role="radiogroup" aria-label="Periodo della quota" style="display:flex;flex-wrap:wrap;gap:0 1.25rem;margin-bottom:.25rem">
+          <label class="opt"><input type="radio" name="qPer" value="week" id="qpW"> Settimanale</label>
+          <label class="opt"><input type="radio" name="qPer" value="month" id="qpM"> Mensile</label>
+          <label class="opt"><input type="radio" name="qPer" value="year" id="qpY"> Annuale</label></div>
         <p class="small" style="margin:0 0 .4rem" id="qCats"></p>
         <label class="opt"><input type="radio" name="qMode" value="auto" id="qAuto"> <span><b>Calcolalo tu</b> dalla percentuale dei Desideri<br><span class="small" id="qAutoTxt"></span></span></label>
-        <label class="opt"><input type="radio" name="qMode" value="fixed" id="qFixed"> <span><b>Decido io</b> l'importo a settimana</span></label>
-        <div id="qFixedBox" style="display:grid;grid-template-columns:minmax(0,10rem) auto;gap:.5rem;align-items:center;margin:.25rem 0 0 2rem"><input class="num" id="sWeek" inputmode="decimal" aria-label="Importo a settimana in euro" placeholder="es. 120"><span class="small">€ a settimana</span></div>
+        <label class="opt"><input type="radio" name="qMode" value="fixed" id="qFixed"> <span><b>Decido io</b> l'importo <span id="qFixLbl">a settimana</span></span></label>
+        <div id="qFixedBox" style="display:grid;grid-template-columns:minmax(0,10rem) auto;gap:.5rem;align-items:center;margin:.25rem 0 0 2rem"><input class="num" id="sWeek" inputmode="decimal" aria-label="Importo della quota in euro" placeholder="es. 120"><span class="small" id="qUnit">€ a settimana</span></div>
         <p class="small" id="qPreview" style="margin:.5rem 0 0" aria-live="polite"></p>
+        <p class="small" id="qPerNote" style="margin:.35rem 0 0"></p>
       </fieldset>
-      <label class="field" for="sMode">Mostra il residuo in Home</label><select class="num" id="sMode"><option value="week">Per settimana</option><option value="month">Per mese</option></select><p class="small" style="margin:.25rem 0 0">Per settimana riparte ogni lunedì; per mese riparte il primo del mese.</p>
+
       <label class="field" for="sBig">Chiedi conferma per una spesa oltre (€)</label><input class="num" id="sBig" inputmode="decimal">
       <p class="small" id="bigHint" style="margin:.25rem 0 0">Evita errori di battitura, ad esempio 120 invece di 12.</p>
       <p class="msg" id="sMsg" role="status"></p>
@@ -381,7 +389,7 @@ const cat0=k=>S.cats.find(c=>c.k===k)||{k,l:'Senza categoria',i:'•',g:'extra',
 const hasCat=k=>S.cats.some(c=>c.k===k);
 const newKey=l=>(l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'cat')+'-'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
 const SCHEMA=12; // versione del formato dei dati (cambia solo se cambia la struttura)
-const DEF={v:SCHEMA,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:'',goalAge:0,birth:'',mode:'week',work:'dip',taxPct:0,accAt:{cc:0,inv:0,liq:0},funds:[],extraPlan:[],lastBackup:0,pin:'',balHist:{}};
+const DEF={v:SCHEMA,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:'',goalAge:0,birth:'',mode:'week',qPer:'week',qAmt:0,work:'dip',taxPct:0,accAt:{cc:0,inv:0,liq:0},funds:[],extraPlan:[],lastBackup:0,pin:'',balHist:{}};
 const KEY='lemiespese-v1';
 let S=structuredClone(DEF),M={},curM=ym(new Date()),undo=null;
 const $=id=>document.getElementById(id);
@@ -423,9 +431,15 @@ function monthQuota(k){if(S.week>0)return S.week*52/12;return income(k)*split(k)
 function quotaSpent(k){return(M[k]?M[k].items:[]).filter(x=>inQuota(x.c)).reduce((a,x)=>a+x.a,0)}
 function pigMonths(){const cur=ym(new Date()),out=[];let[y,m]=(S.pigStart||iso(new Date())).slice(0,7).split('-').map(Number);
   for(let i=0;i<240;i++){const k=y+'-'+String(m).padStart(2,'0');if(k>=cur)break;const q=monthQuota(k),sp=quotaSpent(k);out.push({k,q,sp,left:q-sp});m++;if(m>12){m=1;y++}}return out}
-function pigPeriods(){return S.mode==='month'?pigMonths().map(p=>({...p,label:mName(p.k)})):pigWeeks().map(w=>({...w,label:'Sett. dal '+w.from.toLocaleDateString('it-IT',{day:'numeric',month:'short'})}))}
+function pigPeriods(){if(qPer()==='year')return pigYears().map(p=>({...p,label:p.k}));return qPer()==='month'?pigMonths().map(p=>({...p,label:mName(p.k)})):pigWeeks().map(w=>({...w,label:'Sett. dal '+w.from.toLocaleDateString('it-IT',{day:'numeric',month:'short'})}))}
 function pigWeeks(){const m0=monday(new Date()),byDay={};for(const x of all())if(inQuota(x.c))byDay[x.d]=(byDay[x.d]||0)+x.a;
   const out=[];let w=monday(pd(S.pigStart||iso(m0)));for(let i=0;i<520&&w<m0;i++,w=addDays(w,7)){let sp=0;for(let j=0;j<7;j++)sp+=byDay[iso(addDays(w,j))]||0;const q=quotaFor(w);out.push({from:w,q,sp,left:q-sp})}return out}
+// periodo della quota di spesa: settimanale, mensile o annuale (S.week resta l'equivalente settimanale per i calcoli)
+const PER={week:{n:'settimana',adj:'settimanale',a:'a settimana',w:1,reset:'riparte ogni lunedì'},month:{n:'mese',adj:'mensile',a:'al mese',w:52/12,reset:'riparte il primo del mese'},year:{n:'anno',adj:'annuale',a:"all'anno",w:52,reset:'riparte il 1° gennaio'}};
+const qPer=()=>PER[S.qPer]?S.qPer:(S.mode==='month'?'month':'week');
+function yearQuota(y){if(S.week>0)return S.week*52;let t=0;for(let m=1;m<=12;m++)t+=monthQuota(y+'-'+String(m).padStart(2,'0'));return t}
+function yearSpent(y){let t=0;for(let m=1;m<=12;m++)t+=quotaSpent(y+'-'+String(m).padStart(2,'0'));return t}
+function pigYears(){const cy=new Date().getFullYear(),out=[];for(let y=+(S.pigStart||iso(new Date())).slice(0,4);y<cy;y++){const q=yearQuota(y),sp=yearSpent(y);out.push({k:String(y),q,sp,left:q-sp})}return out}
 function weekQuota(){if(S.week>0)return S.week;const k=ym(new Date());return income(k)*split(k)[1]/100*12/52}
 // ---------- salvataggio con stato sempre visibile
 let savedAt='';
@@ -453,6 +467,7 @@ function migrate(v){
   if(!o.accAt){const t=Date.now();n.accAt={cc:t,inv:t,liq:t}}n.accAt={cc:0,inv:0,liq:0,...n.accAt};
   for(const k of ['funds','extraPlan'])if(!Array.isArray(n[k]))n[k]=[];if(!n.balHist||typeof n.balHist!=='object')n.balHist={};
   if(!('v' in o)||o.v<SCHEMA)for(const c of n.cats){if(c.acc===undefined)c.acc=c.k==='risparmio'?'inv':c.k==='fondo'?'liq':''}
+  if(!PER[o.qPer]){n.qPer=o.mode==='month'?'month':'week';n.qAmt=o.week>0?Math.round((n.qPer==='month'?o.week*52/12:o.week)*100)/100:0}n.mode=n.qPer;
   delete n.cat;n.v=SCHEMA;
   if(!Array.isArray(n.split)||n.split.length!==3)n.split=[50,20,30];n.acc={cc:0,inv:0,liq:0,...(n.acc||{})};n.accIn={cc:1,inv:1,liq:0,...(o.accIn||{})};if(!Array.isArray(n.rec))n.rec=[];
   return{S:n,M:Mm}}
@@ -481,7 +496,7 @@ function calc(src){
   function factor(){if(peek()==='-'){i++;return -factor()}if(peek()==='+'){i++;return factor()}if(peek()==='('){i++;const v=expr();if(peek()!==')')throw 'par';i++;return v}return numTok()}
   function term(){let v=factor();while(peek()==='*'||peek()==='/'){const o=s[i++],r=factor();if(o==='/'){if(r===0)throw 'div0';v/=r}else v*=r}return v}
   function expr(){let v=term();while(peek()==='+'||peek()==='-'){const o=s[i++],r=term();v=o==='+'?v+r:v-r}return v}
-  try{const v=expr();if(i<s.length)throw 'tail';return{v:Math.round(v*100)/100,op:/[+\-*/]/.test(s.replace(/^-/,''))}}
+  try{const v=expr();if(i<s.length)throw 'tail';return{v:+(Math.round(+(v+'e2'))+'e-2'),op:/[+\-*/]/.test(s.replace(/^-/,''))}}
   catch(e){return{err:e==='div0'?'Non si può dividere per zero':e==='par'?'Manca una parentesi di chiusura':`Non riesco a calcolare "${src}": completa l'operazione o cancella l'ultimo simbolo`}}}
 // ---------- foglio di inserimento
 let ex='',cat=null,date=iso(new Date()),editId=null,showAll=false,confirm=null;
@@ -549,7 +564,7 @@ $('sSave').addEventListener('click',()=>{const r=calc(ex);if(r.err||!(r.v>0)||!c
   if(prev&&prev.it.r)it.r=prev.it.r;month(k).items.push(it);persist();
   undo=()=>{const m=month(k);m.items=m.items.filter(x=>x.id!==it.id);if(prev)month(prev.mk).items.push(prev.it)};
   closeSheet();render();const b=budget(k).find(x=>x.k===grpOf(cat));
-  if(prev&&prev.it.r)it.r=prev.it.r;
+
   toast(`${editId?'Modificata':'Aggiunta'}: ${eur(v)} · ${cat0(cat).l}. ${b.k==='risp'?'Risparmi versati: '+eur(b.s):GM[b.k].l+': restano '+eur(b.left)}`,true);
   $('hBig').classList.remove('pulse');void $('hBig').offsetWidth;$('hBig').classList.add('pulse')});
 $('sDel').addEventListener('click',()=>{for(const mk in M){const i=M[mk].items.findIndex(x=>x.id===editId);if(i>=0){const[it]=M[mk].items.splice(i,1);undo=()=>month(mk).items.push(it);persist();closeSheet();render();toast(`Eliminata: ${eur(it.a)} · ${cat0(it.c).l}`,true);return}}});
@@ -569,20 +584,20 @@ function groupsHTML(k){const now=new Date(),cur=ym(now),dim=new Date(+k.slice(0,
 function render(){
   const now=new Date(),cur=ym(now),m0=monday(now),days=[...Array(7)].map((_,i)=>{const d=new Date(m0);d.setDate(d.getDate()+i);return iso(d)}),td=iso(now);
   $('barMonth').innerHTML=`Mese attivo: <b style="text-transform:capitalize">${esc(mName(cur))}</b>`;
-  const MM=S.mode==='month',dimC=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
-  const W=MM?monthQuota(cur):weekQuota(),wv=all().filter(x=>days.includes(x.d)&&inQuota(x.c)),sp=MM?quotaSpent(cur):wv.reduce((a,x)=>a+x.a,0),left=W-sp,hero=$('hero'),pace=MM?now.getDate()/dimC:(((now.getDay()+6)%7)+1)/7;
-  $('t-home').textContent=MM?'Questo mese':'Questa settimana';$('days').hidden=MM;
-  const qn=S.cats.filter(c=>c.q).map(c=>c.l).join(', ')||'nessuna (scegline in Impostazioni → Categorie)';$('qHelp').textContent=(MM?'È quanto puoi spendere nel mese nelle categorie con la spunta "Nella quota settimanale". Si calcola dai Desideri del mese o dalla quota settimanale che imposti tu (× 52 / 12). Si azzera il primo del mese.':'È quanto puoi spendere a settimana nelle categorie con la spunta "Nella quota settimanale". Si calcola dai Desideri del mese o dal valore che imposti tu. Si azzera ogni lunedì.')+' Categorie incluse: '+qn+'.';
+  const QP=qPer(),MM=QP==='month',YY=QP==='year',dimC=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),y0=new Date(now.getFullYear(),0,1),doy=Math.floor((now-y0)/864e5)+1,diy=(new Date(now.getFullYear()+1,0,1)-y0)/864e5;
+  const quotaLimit=YY?yearQuota(now.getFullYear()):MM?monthQuota(cur):weekQuota(),wv=all().filter(x=>days.includes(x.d)&&inQuota(x.c)),sp=YY?yearSpent(now.getFullYear()):MM?quotaSpent(cur):wv.reduce((a,x)=>a+x.a,0),left=quotaLimit-sp,hero=$('hero'),pace=YY?doy/diy:MM?now.getDate()/dimC:(((now.getDay()+6)%7)+1)/7;
+  $('t-home').textContent=YY?'Quest\'anno':MM?'Questo mese':'Questa settimana';$('days').hidden=MM||YY;
+  const qn=S.cats.filter(c=>c.q).map(c=>c.l).join(', ')||'nessuna (scegline in Impostazioni → Categorie)';$('qHelp').textContent=(`È quanto puoi spendere ${YY?'nell\'anno':MM?'nel mese':'a settimana'} nelle categorie con la spunta "Nella quota di spesa". Si calcola dai Desideri o dall'importo che imposti tu, e ${PER[QP].reset}.`)+' Categorie incluse: '+qn+'.';
   hero.className='hero';$('hMeter').className='meter';
-  if(!S.income&&!S.week){$('hLab').textContent='Benvenuto!';$('hBig').textContent='Inizia qui';$('hSub').innerHTML='Vai in <a href="#impostazioni">Impostazioni</a> e inserisci le entrate: l\'app calcola Spendibile e quota settimanale.';$('hBar').style.width='0'}
-  else{const st=left<0?'over':sp>W*pace+.5?'warn':'';if(st){hero.classList.add(st);$('hMeter').classList.add(st)}
-    $('hLab').textContent=left<0?'Hai sforato la quota di':MM?'Ti restano questo mese':'Ti restano questa settimana';$('hBig').textContent=eur(Math.abs(left));
-    $('hSub').textContent=`Spesi ${eur(sp)} di ${eur(W)}${st==='warn'?' · stai andando più veloce del previsto':''}`;$('hBar').style.width=(W>0?Math.min(100,sp/W*100):0)+'%'}
-  const per=days.map(d=>wv.filter(x=>x.d===d).reduce((a,x)=>a+x.a,0)),mx=Math.max(W/7*1.6,...per,1);
+  if(!S.income&&!S.week){$('hLab').textContent='Benvenuto!';$('hBig').textContent='Inizia qui';$('hSub').innerHTML='Vai in <a href="#impostazioni">Impostazioni</a> e inserisci le entrate: l\'app calcola Spendibile e quota di spesa.';$('hBar').style.width='0'}
+  else{const st=left<0?'over':sp>quotaLimit*pace+.5?'warn':'';if(st){hero.classList.add(st);$('hMeter').classList.add(st)}
+    $('hLab').textContent=left<0?'Hai sforato la quota di':YY?'Ti restano quest\'anno':MM?'Ti restano questo mese':'Ti restano questa settimana';$('hBig').textContent=eur(Math.abs(left));
+    $('hSub').textContent=`Spesi ${eur(sp)} di ${eur(quotaLimit)}${st==='warn'?' · stai andando più veloce del previsto':''}`;$('hBar').style.width=(quotaLimit>0?Math.min(100,sp/quotaLimit*100):0)+'%'}
+  const per=days.map(d=>wv.filter(x=>x.d===d).reduce((a,x)=>a+x.a,0)),mx=Math.max(quotaLimit/7*1.6,...per,1);
   $('days').innerHTML=days.map((d,i)=>`<div class="day${d===td?' today':''}"><b style="height:${Math.round(per[i]/mx*70)}%"></b>${'LMMGVSD'[i]}</div>`).join('');
   $('hMonthT').textContent='Il tuo mese: '+mName(cur);$('hGroups').innerHTML=groupsHTML(cur);
   // salvadanaio: settimane chiuse, quota del mese di ciascuna settimana
-  const weeks=pigPeriods(),pt=weeks.reduce((a,w)=>a+w.left,0),lw=weeks[weeks.length-1],U=MM?['mese chiuso','mesi chiusi','mensili','Dal mese prossimo']:['settimana chiusa','settimane chiuse','settimanali','Da lunedì'];$('pig').hidden=!(W>0);
+  const weeks=pigPeriods(),pt=weeks.reduce((a,w)=>a+w.left,0),lw=weeks[weeks.length-1],U=YY?['anno chiuso','anni chiusi','annuali','Dal prossimo anno']:MM?['mese chiuso','mesi chiusi','mensili','Dal mese prossimo']:['settimana chiusa','settimane chiuse','settimanali','Da lunedì'];$('pig').hidden=!(quotaLimit>0);
   $('pig').innerHTML=weeks.length?`<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi ${U[2]}</div><b class="${pt<0?'neg':'pos'}">${pt<0?'':'+'}${eur(pt)}</b><div class="small">${weeks.length} ${weeks.length===1?U[0]:U[1]} dal ${esc(pd(S.pigStart).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}))} · ultima ${lw.left<0?'':'+'}${esc(eur(lw.left))}${pt>20?' · puoi spostarli nei Risparmi':''}</div></div>`:`<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi ${U[2]}</div>${U[3]} qui vedrai quanto ti è avanzato della quota.</div>`;
   const rec=all().sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0)).slice(0,8);
   $('recent').innerHTML=rec.length?rec.map(x=>row(x,false)).join(''):'<li class="empty">Nessuna spesa ancora.<br>Tocca <b>+</b> in basso per aggiungere la prima.</li>';
@@ -638,11 +653,11 @@ function renderPlan(){const p=goalPlan(),el=$('gPlan');el.className='impact';
   else if(p.eta&&p.n&&p.eta>S.goalDate)h+=`<br>Al ritmo attuale lo raggiungeresti verso ${esc(mName(p.eta))}.`;
   if(p.fx>0)h+=`<br><span class="small">Già considerate le entrate extra previste: ${esc(eur(p.fx))} (${esc(planExtras().map(x=>x.l).join(', '))}).</span>`;
   h+='<br><span class="small">Calcolo prudente: non considera i rendimenti.</span>';el.innerHTML=h}
-function renderPig(){if(document.activeElement!==$('pgStart'))$('pgStart').value=S.pigStart;$('pgStart').max=iso(new Date());const ws=pigPeriods().slice(-6).reverse();$('pgDesc').textContent=S.mode==='month'?'Somma, mese per mese, quanto è avanzato (o mancato) rispetto alla quota mensile.':'Somma, settimana per settimana, quanto è avanzato (o mancato) rispetto alla quota di quel mese.';
-  $('pgList').innerHTML=ws.length?ws.map(w=>`<div class="row"><span style="text-transform:capitalize">${esc(w.label)}</span><span class="amt ${w.left<0?'neg':'pos'}">${w.left<0?'':'+'}${eur(w.left)} <span class="small">quota ${eur(w.q)}</span></span></div>`).join(''):`<p class="small">Nessun${S.mode==='month'?' mese chiuso':'a settimana chiusa'} nel periodo scelto.</p>`}
+function renderPig(){if(document.activeElement!==$('pgStart'))$('pgStart').value=S.pigStart;$('pgStart').max=iso(new Date());const ws=pigPeriods().slice(-6).reverse();$('pgDesc').textContent=qPer()==='year'?'Somma, anno per anno, quanto è avanzato (o mancato) rispetto alla quota annuale.':qPer()==='month'?'Somma, mese per mese, quanto è avanzato (o mancato) rispetto alla quota mensile.':'Somma, settimana per settimana, quanto è avanzato (o mancato) rispetto alla quota di quel mese.';
+  $('pgList').innerHTML=ws.length?ws.map(w=>`<div class="row"><span style="text-transform:capitalize">${esc(w.label)}</span><span class="amt ${w.left<0?'neg':'pos'}">${w.left<0?'':'+'}${eur(w.left)} <span class="small">quota ${eur(w.q)}</span></span></div>`).join(''):`<p class="small">Nessun${qPer()==='year'?' anno chiuso':qPer()==='month'?' mese chiuso':'a settimana chiusa'} nel periodo scelto.</p>`}
 function setPig(d,label){const old=S.pigStart;S.pigStart=iso(monday(pd(d)));persist();undo=()=>{S.pigStart=old};render();toast(`Salvadanaio: conteggio ${label}`,true)}
 $('pgStart').addEventListener('change',e=>{if(e.target.value)setPig(e.target.value,'dal '+pd(e.target.value).toLocaleDateString('it-IT'))});
-$('pgFirst').addEventListener('click',()=>{const ds=all().filter(x=>inQuota(x.c)).map(x=>x.d).sort();if(!ds.length){toast('Nessuna spesa nella quota settimanale da cui partire',false);return}setPig(ds[0],'dalla prima spesa ('+pd(ds[0]).toLocaleDateString('it-IT')+')')});
+$('pgFirst').addEventListener('click',()=>{const ds=all().filter(x=>inQuota(x.c)).map(x=>x.d).sort();if(!ds.length){toast('Nessuna spesa nella quota di spesa da cui partire',false);return}setPig(ds[0],'dalla prima spesa ('+pd(ds[0]).toLocaleDateString('it-IT')+')')});
 $('pgToday').addEventListener('click',()=>setPig(iso(new Date()),'da questa settimana'));
 function renderGoals(){if(!typing($('v-obiettivi'))){for(const id of ['gMsg','accMsg'])$(id).textContent='';for(const el of $('v-obiettivi').querySelectorAll('.bad')){el.classList.remove('bad');el.removeAttribute('aria-invalid')}}renderPig();renderFunds();renderBalChart();const ae=document.activeElement;if(ae!==$('gDate'))$('gDate').value=S.goalDate||'';if(ae!==$('gPac'))$('gPac').value=fmt(S.pac);if(ae!==$('gBirth'))$('gBirth').value=S.birth||'';if(ae!==$('gAge'))$('gAge').value=S.goalAge||'';if(ae!==$('gRate'))$('gRate').value=fmt(S.rate*100);
   $('gBirth').max=iso(new Date());const a=ageNow();$('gAge').disabled=!S.birth;
@@ -676,7 +691,7 @@ function recStatus(r){const now=new Date(),k=ym(now),mo=M[k]||{items:[],rg:[]},i
   if((mo.rg||[]).includes(r.id))return `<span class="rst warn">Saltata questo mese</span> <button class="txtbtn" style="min-height:2.75rem" data-rres="${esc(r.id)}">Ripristina</button>`;
   return `<span class="rst mut">In attesa: giorno ${dd}${dd<r.day?' (ultimo del mese)':''}</span>`}
 function renderSet(){
-  $('sInc').value=fmt(S.income);$('wDip').checked=!AUT();$('wAut').checked=AUT();$('sTax').value=S.taxPct?fmt(S.taxPct):'';workUI();['sP0','sP1','sP2'].forEach((id,i)=>$(id).value=S.split[i]);$('sWeek').value=S.week?fmt(S.week):'';$('qAuto').checked=!S.week;$('qFixed').checked=!!S.week;$('sBig').value=fmt(S.big);$('sMode').value=S.mode||'week';qPreview();$('sMsg').textContent='';
+  $('sInc').value=fmt(S.income);$('wDip').checked=!AUT();$('wAut').checked=AUT();$('sTax').value=S.taxPct?fmt(S.taxPct):'';workUI();['sP0','sP1','sP2'].forEach((id,i)=>$(id).value=S.split[i]);$('sWeek').value=S.qAmt?fmt(S.qAmt):'';$('qAuto').checked=!S.qAmt;$('qFixed').checked=!!S.qAmt;$('qp'+{week:'W',month:'M',year:'Y'}[qPer()]).checked=true;$('sBig').value=fmt(S.big);qPreview();$('sMsg').textContent='';
   renderCats();
   $('rCat').innerHTML=S.cats.length?S.cats.map(c=>`<option value="${esc(c.k)}">${esc(c.i)} ${esc(c.l)}</option>`).join(''):'<option value="">Crea prima una categoria</option>';
   $('recList').innerHTML=S.rec.length?S.rec.map(r=>`<li class="item" style="cursor:default"><span class="ico" aria-hidden="true">${esc(cat0(r.c).i)}</span><span class="t">${esc(cat0(r.c).l)}<small>ogni mese, giorno ${r.day}<br>${recStatus(r)}</small></span><span class="amt">${eur(r.a)}</span><button class="iconbtn" style="border:0" data-rdel="${esc(r.id)}" aria-label="Elimina ricorrente ${esc(cat0(r.c).l)}">×</button></li>`).join(''):'<li class="empty" style="padding:.5rem">Nessuna spesa ricorrente.</li>';
@@ -686,23 +701,27 @@ function workUI(){const a=$('wAut').checked;$('taxBox').style.display=a?'':'none
 ['wDip','wAut'].forEach(id=>$(id).addEventListener('change',()=>{workUI();qPreview()}));
 // anteprima immediata: settimana, mese e coerenza con la soglia di conferma
 function qCatsText(){const q=S.cats.filter(c=>c.q);const el=$('qCats');
-  if(!q.length){el.innerHTML='Nessuna categoria conta ancora nella quota. Scegli quali in <a href="#impostazioni" id="toCatsQ">Categorie</a> con la spunta "Nella quota settimanale".';return}
-  el.innerHTML='Quanto vuoi poter spendere ogni settimana per: '+q.map(c=>`<b>${esc(c.i)} ${esc(c.l)}</b>`).join(', ')+'? <span>Puoi cambiare l\'elenco in <a href="#impostazioni" id="toCatsQ">Categorie</a>.</span>'}
-function qPreview(){qCatsText();const g=num($('sInc').value)||0,inc=$('wAut')&&$('wAut').checked?g*(1-(num($('sTax').value)||0)/100):g,dp=num($('sP1').value)||0,fixed=$('qFixed').checked,w=fixed?(num($('sWeek').value)||0):inc*dp/100*12/52,big=num($('sBig').value)||0;
-  const mon=inc*dp/100;$('qAutoTxt').textContent=`${fmt(inc)} € × ${fmt(dp)}% = ${eur(mon)} al mese → ${eur(mon*12/52)} a settimana`;
+  if(!q.length){el.innerHTML='Nessuna categoria conta ancora nella quota. Scegli quali in <a href="#impostazioni" id="toCatsQ">Categorie</a> con la spunta "Nella quota di spesa".';return}
+  el.innerHTML=`Quanto vuoi poter spendere ogni ${PER[selPer()].n} per: `+q.map(c=>`<b>${esc(c.i)} ${esc(c.l)}</b>`).join(', ')+'? <span>Puoi cambiare l\'elenco in <a href="#impostazioni" id="toCatsQ">Categorie</a>.</span>'}
+function selPer(){return($('v-set').querySelector('input[name=qPer]:checked')||{value:qPer()}).value}
+function qPreview(){qCatsText();const p=selPer(),P=PER[p],g=num($('sInc').value)||0,inc=$('wAut')&&$('wAut').checked?g*(1-(num($('sTax').value)||0)/100):g,dp=num($('sP1').value)||0,fixed=$('qFixed').checked,big=num($('sBig').value)||0;
+  const mon=inc*dp/100,autoP=p==='week'?mon*12/52:p==='month'?mon:mon*12,amt=fixed?(num($('sWeek').value)||0):autoP,w=amt/P.w;
+  $('qAutoTxt').textContent=`${fmt(inc)} € × ${fmt(dp)}% = ${eur(mon)} al mese${p==='month'?'':` → ${eur(autoP)} ${P.a}`}`;
+  $('qFixLbl').textContent=P.a;$('qUnit').textContent='€ '+P.a;$('sWeek').setAttribute('aria-label',`Importo della quota ${P.adj} in euro`);$('sWeek').placeholder=p==='week'?'es. 120':p==='month'?'es. 520':'es. 6.000';
   $('qFixedBox').style.opacity=fixed?1:.45;$('sWeek').disabled=!fixed;
-  $('qPreview').innerHTML=w>0?`👉 Potrai spendere <b>${esc(eur(w))} a settimana</b>, cioè circa <b>${esc(eur(w*52/12))} al mese</b>.`:(fixed?'Scrivi quanto vuoi spendere a settimana.':'Inserisci le entrate e la % Desideri per il calcolo.');
-  const h=$('bigHint');if(big>0&&w>0&&big<w){h.innerHTML=`⚠ La soglia (${esc(eur(big))}) è più bassa della quota settimanale (${esc(eur(w))}): ti verrà chiesta conferma anche per spese normali, come la quota stessa.`;h.className='small warn-t'}else{h.textContent='Evita errori di battitura, ad esempio 120 invece di 12.';h.className='small'}}
+  $('qPreview').innerHTML=amt>0?`👉 Potrai spendere <b>${esc(eur(amt))} ${esc(P.a)}</b>: circa ${[['week','a settimana'],['month','al mese'],['year',"all'anno"]].filter(([k])=>k!==p).map(([k,l])=>`${esc(eur(w*PER[k].w))} ${l}`).join(' · ')}.`:(fixed?`Scrivi quanto vuoi spendere ${P.a}.`:'Inserisci le entrate e la % Desideri per il calcolo.');
+  $('qPerNote').textContent=`Il residuo in Home e il salvadanaio seguono questo periodo: ${P.reset}.`;
+  const h=$('bigHint');if(p==='week'&&big>0&&amt>0&&big<amt){h.innerHTML=`⚠ La soglia (${esc(eur(big))}) è più bassa della quota settimanale (${esc(eur(amt))}): ti verrà chiesta conferma anche per spese normali.`;h.className='small warn-t'}else{h.textContent='Evita errori di battitura, ad esempio 120 invece di 12.';h.className='small'}}
+['qpW','qpM','qpY'].forEach(id=>$(id).addEventListener('change',qPreview));
 ['sInc','sP1','sWeek','sBig','sTax'].forEach(id=>$(id).addEventListener('input',qPreview));
 ['qAuto','qFixed'].forEach(id=>$(id).addEventListener('change',()=>{if($('qFixed').checked&&!$('sWeek').value)$('sWeek').focus();qPreview()}));
-$('sMode').addEventListener('change',e=>{const old=S.mode;S.mode=e.target.value;persist();undo=()=>{S.mode=old};render();toast(S.mode==='month'?'Residuo e salvadanaio: per mese':'Residuo e salvadanaio: per settimana',true)});
-$('sApply').addEventListener('click',()=>{const inc=num($('sInc').value),vals=['sP0','sP1','sP2'].map(i=>num($(i).value)),wk=$('qFixed').checked?num($('sWeek').value):0,big=num($('sBig').value);
+$('sApply').addEventListener('click',()=>{const inc=num($('sInc').value),vals=['sP0','sP1','sP2'].map(i=>num($(i).value)),per=selPer(),qa=$('qFixed').checked?num($('sWeek').value):0,wk=$('qFixed').checked?qa/PER[per].w:0,big=num($('sBig').value);
   if(isNaN(inc)||inc<0){$('sMsg').textContent='Le entrate devono essere un numero, per esempio 1.100.';$('sMsg').className='msg err';return}
-  if(isNaN(wk)||wk<0||($('qFixed').checked&&!(wk>0))){$('sMsg').textContent='Scrivi quanto vuoi spendere a settimana, per esempio 120, oppure scegli "Calcolalo tu".';$('sMsg').className='msg err';return}
+  if(isNaN(wk)||wk<0||($('qFixed').checked&&!(wk>0))){$('sMsg').textContent='Scrivi l\'importo della quota, oppure scegli "Calcolalo tu".';$('sMsg').className='msg err';return}
   if(isNaN(big)||big<=0){$('sMsg').textContent='La soglia di conferma deve essere maggiore di zero.';$('sMsg').className='msg err';return}
-  if(!pctCheck(vals,$('sMsg')))return;const old=structuredClone({income:S.income,split:S.split,week:S.week,big:S.big,work:S.work,taxPct:S.taxPct});
+  if(!pctCheck(vals,$('sMsg')))return;const old=structuredClone({income:S.income,split:S.split,week:S.week,qPer:S.qPer,qAmt:S.qAmt,mode:S.mode,big:S.big,work:S.work,taxPct:S.taxPct});
   const aut=$('wAut').checked,tx=$('sTax').value.trim()?num($('sTax').value):0;if(aut&&(isNaN(tx)||tx<0||tx>90)){fieldErr($('sTax'),$('sMsg'),'La percentuale per tasse e contributi deve essere tra 0 e 90.');return}
-  Object.assign(S,{income:inc,split:vals,week:wk,big,work:aut?'aut':'dip',taxPct:aut?tx:0});persist();undo=()=>Object.assign(S,old);render();renderSet();$('sMsg').textContent='Impostazioni salvate.';$('sMsg').className='msg ok';toast('Impostazioni salvate',true)});
+  Object.assign(S,{income:inc,split:vals,week:Math.round(wk*1e4)/1e4,qPer:per,qAmt:$('qFixed').checked?qa:0,mode:per,big,work:aut?'aut':'dip',taxPct:aut?tx:0});persist();undo=()=>Object.assign(S,old);render();renderSet();$('sMsg').textContent='Impostazioni salvate.';$('sMsg').className='msg ok';toast('Impostazioni salvate',true)});
 ['sP0','sP1','sP2'].forEach(id=>$(id).addEventListener('input',()=>{const t=['sP0','sP1','sP2'].reduce((a,i)=>a+(num($(i).value)||0),0);$('sMsg').textContent=`Totale: ${fmt(t)}%`;$('sMsg').className='msg'+(Math.abs(t-100)>.01?' err':' ok')}));
 // ---------- gestione categorie: aggiungi, rinomina, icona, gruppo, quota, elimina
 let delCat=null;
@@ -713,7 +732,7 @@ function renderCats(){
     <input class="num" style="text-align:center;padding:.4rem" data-ci="${esc(c.k)}" value="${esc(c.i)}" maxlength="4" aria-label="Icona di ${esc(c.l)}">
     <input class="num" data-cl="${esc(c.k)}" value="${esc(c.l)}" maxlength="30" aria-label="Nome categoria">
     <select class="num" data-cg="${esc(c.k)}" style="grid-column:1/-1" aria-label="Gruppo di ${esc(c.l)}">${GROUPS.map(g=>`<option value="${g.k}"${c.g===g.k?' selected':''}>Gruppo: ${g.l}</option>`).join('')}</select>
-    <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-cq="${esc(c.k)}" ${c.q?'checked':''} style="width:1.25rem;height:1.25rem"> Nella quota settimanale</label>
+    <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-cq="${esc(c.k)}" ${c.q?'checked':''} style="width:1.25rem;height:1.25rem"> Nella quota di spesa</label>
     <div style="grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem;align-items:end"><div><label class="field" for="ca-${esc(c.k)}">Le spese di questa categoria aumentano</label><select class="num" id="ca-${esc(c.k)}" data-ca="${esc(c.k)}">${accOptions(c.acc||'',true)}</select></div>
     <div><label class="field" for="cl-${esc(c.k)}">Limite €/mese</label><input class="num" id="cl-${esc(c.k)}" data-clim="${esc(c.k)}" inputmode="decimal" value="${c.lim?esc(fmt(c.lim)):''}" placeholder="nessuno"></div></div>
     <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem;grid-column:1/-1"><input type="checkbox" data-cp="${esc(c.k)}" ${c.p?'checked':''} style="width:1.25rem;height:1.25rem"> ★ Principale (sempre in cima quando aggiungi una spesa)</label>
@@ -724,7 +743,7 @@ function renderCats(){
     <select class="num" id="nIco" aria-label="Icona" style="padding:.3rem;text-align:center">${ICONS.map(i=>`<option>${i}</option>`).join('')}</select>
     <input class="num" id="nName" maxlength="30" placeholder="Nome, es. Palestra" aria-label="Nome della nuova categoria">
     <select class="num" id="nGrp" style="grid-column:1/-1" aria-label="Gruppo">${GROUPS.map(g=>`<option value="${g.k}"${g.k==='extra'?' selected':''}>Gruppo: ${g.l}</option>`).join('')}</select></div>
-    <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem"><input type="checkbox" id="nQ" style="width:1.25rem;height:1.25rem"> Conta nella quota settimanale</label>
+    <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem"><input type="checkbox" id="nQ" style="width:1.25rem;height:1.25rem"> Conta nella quota di spesa</label>
     <button class="btn pri" id="nAdd">+ Aggiungi categoria</button><p class="msg" id="cMsg" role="status"></p></div>`}
 function cmsg(t,c){const e=$('cMsg');if(e){e.textContent=t;e.className='msg '+(c||'')}}
 function snapCats(){const o={cats:structuredClone(S.cats),M:structuredClone(M),rec:structuredClone(S.rec)};return()=>{S.cats=o.cats;M=o.M;S.rec=o.rec;renderSet()}}
@@ -815,8 +834,10 @@ function balHint(k){const d=linked(k,S.accAt[k]||0),dt=S.accAt[k]?new Date(S.acc
   if(Math.abs(d)<.005)return dt?'Aggiornato il '+dt:'';return `Saldo inserito ${eur(S.acc[k])} ${d>0?'+':'−'} ${eur(Math.abs(d))} registrati dal ${dt}`}
 function fundBal(f){return(f.base||0)+linked('f:'+f.id,f.at||0)}
 // il saldo è "a oggi": si registra solo nel mese corrente e solo se è cambiato (i mesi passati non vengono riscritti)
-function snapBal(){if(!S.balHist||typeof S.balHist!=='object')S.balHist={};const r=x=>Math.round(x*100)/100,k=ym(new Date()),n={cc:r(bal('cc')),inv:r(bal('inv')),liq:r(bal('liq'))},o=S.balHist[k];
-  if(!o||o.cc!==n.cc||o.inv!==n.inv||o.liq!==n.liq)S.balHist[k]=n}
+function snapBal(){ // saldo "a oggi" del mese corrente: scrive solo se cambia, chiavi YYYY-MM sempre in ordine
+  const h=(S.balHist&&typeof S.balHist==='object')?S.balHist:{},r=x=>Math.round(x*100)/100,k=ym(new Date()),n={cc:r(bal('cc')),inv:r(bal('inv')),liq:r(bal('liq'))},o=h[k];
+  if(o&&o.cc===n.cc&&o.inv===n.inv&&o.liq===n.liq){S.balHist=h;return false}
+  const out={};for(const key of Object.keys(h).filter(x=>/^\d{4}-\d{2}$/.test(x)&&x!==k).concat(k).sort())out[key]=key===k?n:h[key];S.balHist=out;return true}
 function catSpent(k,c){return(M[k]?M[k].items:[]).filter(x=>x.c===c).reduce((a,x)=>a+x.a,0)}
 // entrate extra previste (es. tredicesima) nel calcolo dell'obiettivo
 function extrasInMonth(m){return S.extraPlan.filter(e=>e.mon===m&&S.accIn[e.dest]).reduce((a,e)=>a+e.a,0)}
@@ -854,15 +875,16 @@ async function closeMonth(k){const s=monthSummary(k),opts=[['cc','Lascialo sul c
 $('mClose').addEventListener('click',e=>{if(e.target.id==='mCloseBtn')closeMonth(curM);if(e.target.id==='mReopen'){const k=curM,u=snapMonth(k),mo=month(k);delete mo.closed;mo.flows=(mo.flows||[]).filter(f=>!String(f.id).startsWith('cl~'+k));persist();undo=u;render();toast(mName(k)+' riaperto',true)}});
 // --- ricerca e filtri nei movimenti
 function renderList(){const fc=$('fC'),sel=fc.value;fc.innerHTML='<option value="">Tutte le categorie</option>'+S.cats.map(c=>`<option value="${esc(c.k)}"${c.k===sel?' selected':''}>${esc(c.i)} ${esc(c.l)}</option>`).join('');
-  const q=$('fQ').value.trim().toLowerCase(),c=fc.value,am=$('fAll').checked,src=am?all():month(curM).items;
-  const ls=src.filter(x=>(!c||x.c===c)&&(!q||(x.n||'').toLowerCase().includes(q)||cat0(x.c).l.toLowerCase().includes(q)||fmt(x.a).includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0));
-  $('fSum').textContent=q||c||am?`${ls.length} ${ls.length===1?'movimento':'movimenti'} · totale ${eur(ls.reduce((a,x)=>a+x.a,0))}${am?' in tutti i mesi':' in '+mName(curM)}`:'';
-  $('mList').innerHTML=ls.length?ls.slice(0,300).map(x=>row(x,true)).join('')+(ls.length>300?'<li class="empty">Mostro i primi 300: restringi la ricerca.</li>':''):`<li class="empty">${q||c?'Nessun movimento trovato.':'Nessun movimento in questo mese.'}</li>`}
-$('fQ').addEventListener('input',renderList);$('fC').addEventListener('change',renderList);$('fAll').addEventListener('change',renderList);
+  const q=$('fQ').value.trim().toLowerCase(),c=fc.value,am=$('fAll').checked,rc=$('fRec').checked,g=($('fG').querySelector('.on')||{dataset:{fg:''}}).dataset.fg,src=am?all():month(curM).items;
+  const ls=src.filter(x=>(!c||x.c===c)&&(!g||grpOf(x.c)===g)&&(!rc||!!x.r)&&(!q||(x.n||'').toLowerCase().includes(q)||cat0(x.c).l.toLowerCase().includes(q)||fmt(x.a).includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0));
+  $('fSum').textContent=q||c||am||g||rc?`${ls.length} ${ls.length===1?'movimento':'movimenti'} · totale ${eur(ls.reduce((a,x)=>a+x.a,0))}${g?' · '+GM[g].l:''}${rc?' · solo ricorrenti':''}${am?' · tutti i mesi':' · '+mName(curM)}`:'';
+  $('mList').innerHTML=ls.length?ls.slice(0,300).map(x=>row(x,true)).join('')+(ls.length>300?'<li class="empty">Mostro i primi 300: restringi la ricerca.</li>':''):`<li class="empty">${q||c||g||rc?'Nessun movimento con questi filtri.':'Nessun movimento in questo mese.'}</li>`}
+$('fQ').addEventListener('input',renderList);$('fRec').addEventListener('change',renderList);
+$('fG').addEventListener('click',e=>{const b=e.target.closest('[data-fg]');if(!b)return;for(const x of $('fG').children){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)}renderList()});$('fC').addEventListener('change',renderList);$('fAll').addEventListener('change',renderList);
 // --- avvisi in Home: mese da chiudere, backup, limiti di categoria
 function renderAlerts(){const now=new Date(),cur=ym(now),prev=ym(new Date(now.getFullYear(),now.getMonth()-1,1)),h=[];
   const pm=M[prev];if(pm&&pm.items&&pm.items.length&&!pm.closed)h.push(`<div class="alert info"><span>📅 ${esc(mName(prev))} non è ancora chiuso</span><button class="btn" data-goclose="${prev}">Chiudi</button></div>`);
-  {const P=planOf(cur),i=P.ws.findIndex((w,j)=>iso(w)<=iso(now)&&(j===P.ws.length-1||iso(P.ws[j+1])>iso(now)));if(S.income&&i>=0&&!P.tx['w'+(i+1)])h.push(`<div class="alert info"><span>👛 Quota ${ORD[i]} settimana: ${esc(eur(P.q))} da trasferire</span><button class="btn" data-wdo="w${i+1}">Fatto</button></div>`)}
+  {const P=planOf(cur),i=P.ws.findIndex((w,j)=>iso(w)<=iso(now)&&(j===P.ws.length-1||iso(P.ws[j+1])>iso(now)));if(S.income&&P.per==='week'&&i>=0&&!P.tx['w'+(i+1)])h.push(`<div class="alert info"><span>👛 Quota ${ORD[i]} settimana: ${esc(eur(P.q))} da trasferire</span><button class="btn" data-wdo="w${i+1}">Fatto</button></div>`)}
   const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
   if(all().length&&(days===null||days>=30))h.push(`<div class="alert"><span>💾 Ultimo backup: ${days===null?'mai':days+' giorni fa'}</span><button class="btn" id="bkNow">Backup ora</button></div>`);
   for(const c of S.cats)if(c.lim>0){const s=catSpent(cur,c.k);if(s>=c.lim*.8)h.push(`<div class="alert"${s>c.lim?' style="background:var(--red2);color:var(--red)"':''}><span>${s>c.lim?'⛔':'⚠'} ${esc(c.i)} ${esc(c.l)}: ${esc(eur(s))} di ${esc(eur(c.lim))} questo mese</span></div>`)}
@@ -961,7 +983,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sNav').classList
 // ---------- piano dello stipendio del mese (come nel foglio Excel): spese mensili, PAC, fondo, quote settimanali
 function mondays(k){const[y,m]=k.split('-').map(Number),out=[];for(let d=1;d<=new Date(y,m,0).getDate();d++){const x=new Date(y,m-1,d);if(x.getDay()===1)out.push(x)}return out}
 function planOf(k){const mo=month(k);mo.plan=mo.plan||{};const p=mo.plan,ws=mondays(k),q=S.week>0?S.week:quotaFor(ws[0]||pd(k+'-01')),nW=p.nW||ws.length,inc=income(k),
-  pac=p.pac!=null?p.pac:S.pac,spese=q*nW,liq=Math.round((inc-spese-pac)*100)/100;return{p,ws:ws.slice(0,nW),q,nW,inc,pac,spese,liq,tx:p.tx||(p.tx={})}}
+  pac=p.pac!=null?p.pac:S.pac,per=qPer(),spese=per==='week'?q*nW:monthQuota(k),liq=Math.round((inc-spese-pac)*100)/100;return{p,ws:per==='week'?ws.slice(0,nW):[],q,nW,inc,pac,spese,liq,per,tx:p.tx||(p.tx={})}}
 const ORD=['1ª','2ª','3ª','4ª','5ª','6ª'];
 function linkCat(acc){return S.cats.find(c=>c.acc===acc)}
 function txAct(key,t,acc,amount){return t?`<div class="pact"><span class="rst ok">✓ ${acc?'Trasferito':'Fatto'} il</span><input type="date" class="num pdate" data-pdt="${key}" value="${esc(t.d)}" aria-label="Data"><button class="txtbtn" data-pun="${key}">Annulla</button></div>`
@@ -970,14 +992,14 @@ function planTxRow(k,key,label,amount,acc,extra){const t=planOf(k).tx[key];
   return `<div class="prow"><div class="pl"><b class="amt">${eur(amount)}</b><span>${esc(label)}</span></div>${extra?`<div class="small">${extra}</div>`:''}${txAct(key,t,acc,amount)}</div>`}
 function renderPlanMonth(k){const box=$('mPlan');if(!income(k)){box.innerHTML='<b>'+W('plan')+'</b><p class="small" style="margin:.25rem 0 0">Inserisci le entrate per vedere come dividere lo stipendio.</p>';return}
   const P=planOf(k),cur=ym(new Date()),today=iso(new Date()),ic=linkCat('inv'),lc=linkCat('liq');
-  const head=`<div class="pl" style="font-size:1.125rem"><b style="text-transform:uppercase;letter-spacing:.03em">${esc(MESI[+k.slice(5,7)-1])}</b><b class="amt">${eur(AUT()?grossInc(k):P.inc)}</b></div><div class="small" style="margin-bottom:.4rem">${W('inc')}${grossInc(k)!==incomeBase(k)?' + entrate extra':''}</div>`+(AUT()&&S.taxPct?planTxRow(k,'tax','Tasse e contributi',taxOf(k),'tax',`${esc(fmt(S.taxPct))}% di ${esc(eur(grossInc(k)))} · va nel fondo "Tasse e contributi" · restano ${esc(eur(P.inc))} da dividere`):'');
-  const speseRow=`<div class="prow"><div class="pl"><b class="amt">${eur(P.spese)}</b><span>Spese mensili</span></div><div class="small">Quota settimanale ${esc(eur(P.q))} × <select class="num pdate" id="pW" aria-label="Numero di settimane">${[4,5,6].map(n=>`<option${n===P.nW?' selected':''}>${n}</option>`).join('')}</select> settimane · restano sul conto corrente</div></div>`;
+  const head=`<div class="pl" style="font-size:1.125rem"><b style="text-transform:uppercase;letter-spacing:.03em">${esc(MESI[+k.slice(5,7)-1])}</b><b class="amt">${eur(AUT()?grossInc(k):P.inc)}</b></div><div class="small" style="margin-bottom:.4rem">${W('inc')}${grossInc(k)!==incomeBase(k)?' + entrate extra':''}</div>`+(AUT()&&S.taxPct?planTxRow(k,'tax','Tasse e contributi',taxOf(k),'tax',`${esc(fmt(S.taxPct))}% di ${esc(eur(grossInc(k)))}. Segnandolo, l'importo va nel fondo <b>🧾 Tasse e contributi</b> (Obiettivi → Fondi per impegni futuri): non cambia conto corrente, PAC o fondo liquidità. Restano ${esc(eur(P.inc))} da dividere.`):'');
+  const speseRow=`<div class="prow"><div class="pl"><b class="amt">${eur(P.spese)}</b><span>Spese mensili</span></div>${P.per!=='week'?`<div class="small">${P.per==='month'?'Quota mensile':`Quota annuale ${esc(eur(yearQuota(+k.slice(0,4))))} ÷ 12`} · restano sul conto corrente</div>`:''}<div class="small"${P.per!=='week'?' hidden':''}>Quota settimanale ${esc(eur(P.q))} × <select class="num pdate" id="pW" aria-label="Numero di settimane">${[4,5,6].map(n=>`<option${n===P.nW?' selected':''}>${n}</option>`).join('')}</select> settimane · restano sul conto corrente</div></div>`;
   const pacRow=`<div class="prow"><div class="pl"><label for="pPac" style="display:flex;gap:.5rem;align-items:center"><input class="num" id="pPac" inputmode="decimal" value="${esc(fmt(P.pac))}" style="width:7.5rem;min-height:2.5rem;font-weight:700"> €</label><span>PAC / investimenti</span></div><div class="small">${ic?`Registrato nella categoria "${esc(ic.l)}"`:'Va direttamente nel saldo Investimenti'}</div>${txAct('pac',P.tx.pac,'inv',P.pac)}</div>`;
   const liqRow=planTxRow(k,'liq','Fondo liquidità',P.liq,'liq',`Quello che resta: ${esc(eur(P.inc))} − ${esc(eur(P.spese))} − ${esc(eur(P.pac))}${P.liq<0?` · <b class="warn-t">le voci superano ${W('incl')}</b>`:''}${lc?` · categoria "${esc(lc.l)}"`:''}`);
   const weeks=P.ws.map((w,i)=>{const end=addDays(w,6),key='w'+(i+1),past=iso(w)<=today;return planTxRow(k,key,`Quota ${ORD[i]} settimana`,P.q,null,`${w.toLocaleDateString('it-IT',{day:'numeric',month:'short'})} – ${end.toLocaleDateString('it-IT',{day:'numeric',month:'short'})}${!P.tx[key]&&past&&k===cur?(iso(addDays(w,7))>today?' · <b class="warn-t">da trasferire</b>':' · non segnata'):''}`)}).join('');
   const assigned=P.spese+P.pac+Math.max(0,P.liq),ok=Math.abs(P.inc-(P.spese+P.pac+P.liq))<.01;
   box.innerHTML=`<b>${W('plan')}</b><p class="small" style="margin:.25rem 0 .75rem">Come dividi ${W('incl')} appena ${AUT()?'arrivano':'arriva'}. Segnando un trasferimento, il saldo del conto si aggiorna da solo.</p>${head}
-    ${speseRow}${pacRow}${liqRow}<div class="small" style="margin:.9rem 0 .1rem;font-weight:700">Quote settimanali (dalle spese mensili)</div>${weeks}
+    ${speseRow}${pacRow}${liqRow}${P.per==='week'?`<div class="small" style="margin:.9rem 0 .1rem;font-weight:700">Quote settimanali (dalle spese mensili)</div>${weeks}`:''}
     <p class="small" style="margin:.6rem 0 0">${ok&&P.liq>=0?(AUT()?'✓ Tutti gli incassi sono assegnati.':'✓ Tutto lo stipendio è assegnato.'):`⚠ Assegnati ${esc(eur(assigned))} su ${esc(eur(P.inc))}.`}</p><p class="msg" id="pMsg" role="status"></p>`}
 // segnare un trasferimento: PAC e fondo diventano una spesa nella categoria collegata (o un movimento sul conto), una sola volta
 async function planDo(k,key){const P=planOf(k),mo=month(k),u=snapMonth(k),today=iso(new Date()),d=k===ym(new Date())?today:(k<ym(new Date())?k+'-'+String(new Date(+k.slice(0,4),+k.slice(5,7),0).getDate()).padStart(2,'0'):k+'-01');
@@ -989,7 +1011,7 @@ async function planDo(k,key){const P=planOf(k),mo=month(k),u=snapMonth(k),today=
       else{made='plan~'+k+'~'+key;mo.items.push({id:made,d,a:amount,c:c.k,n:'Trasferito (piano)',t:Date.now(),ct:Date.now()})}}
     else{made='plan~'+k+'~'+key;(mo.flows=mo.flows||[]).push({id:made,kind:'move',l:(key==='pac'?'PAC ':'Fondo liquidità ')+mName(k),a:amount,dest:acc,ct:Date.now()})}}
   P.tx[key]={d,ref,made};persist();undo=u;render();
-  toast(`${key==='tax'?'Tasse e contributi':key==='pac'?'PAC':key==='liq'?'Fondo liquidità':'Quota '+ORD[+key.slice(1)-1]+' settimana'}: ${eur(amount)} ✓${key==='pac'?' · saldo PAC '+eur(bal('inv')):key==='liq'?' · saldo fondo '+eur(bal('liq')):''}`,true)}
+  const tf=S.funds.find(x=>x.tax);toast(key==='tax'?`Accantonati ${eur(amount)} nel fondo Tasse e contributi · saldo fondo ${eur(tf?fundBal(tf):amount)}`:`${key==='tax'?'Tasse e contributi':key==='pac'?'PAC':key==='liq'?'Fondo liquidità':'Quota '+ORD[+key.slice(1)-1]+' settimana'}: ${eur(amount)} ✓${key==='pac'?' · saldo PAC '+eur(bal('inv')):key==='liq'?' · saldo fondo '+eur(bal('liq')):''}`,true)}
 function planUndo(k,key){const P=planOf(k),mo=month(k),u=snapMonth(k),t=P.tx[key];if(!t)return;
   if(t.made){mo.items=mo.items.filter(x=>x.id!==t.made);mo.flows=(mo.flows||[]).filter(f=>f.id!==t.made)}delete P.tx[key];persist();undo=u;render();toast('Trasferimento tolto dal piano',true)}
 $('mPlan').addEventListener('click',e=>{const a=e.target.closest('[data-pdo]'),b=e.target.closest('[data-pun]');if(a)planDo(curM,a.dataset.pdo);if(b)planUndo(curM,b.dataset.pun)});
@@ -1005,7 +1027,7 @@ function route(){if(location.hash==='#add'){history.replaceState(null,'','#home'
   document.querySelector('main').classList.toggle('wide',v==='set');if(v==='set'){renderSet();setSec(curSec)}else closeSNav();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='18' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='21' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
@@ -1015,15 +1037,18 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});
   $('updBtn').addEventListener('click',()=>{if(waiting){$('updBtn').textContent='Aggiorno…';applyUpdate(waiting)}});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()})}
+// controlla la versione pubblicata leggendo index.html direttamente dal sito, senza cache
+async function remoteVersion(){const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text(),m=t.match(/APP_VERSION='(\d+)'/);return m?m[1]:null}
+async function hardReload(){try{if('caches' in window)for(const k of await caches.keys())await caches.delete(k);if(swReg)await swReg.unregister()}catch(e){}location.replace(location.pathname+'?v='+Date.now()+'#impostazioni')}
 $('chkUpd').addEventListener('click',async()=>{
   if(!navigator.onLine){umsg('Sei offline: collegati a internet e riprova.','err');return}
-  if(!swReg){umsg('Ricarico la pagina…');location.reload();return}
-  umsg('Controllo se c\'è una nuova versione…');
-  try{await swReg.update()}catch(e){umsg('Non riesco a contattare il sito. Riprova tra poco.','err');$('hardUpd').hidden=false;return}
-  const w=swReg.waiting||swReg.installing;
-  if(w){if(w.state==='installed'){applyUpdate(w);return}
-    w.addEventListener('statechange',()=>{if(w.state==='installed')applyUpdate(w)});umsg('Scarico la nuova versione…');return}
-  umsg(`Hai già l'ultima versione pubblicata (v${APP_VERSION}). Se su GitHub hai appena caricato i file, aspetta 1-2 minuti e riprova, oppure usa "Ricarica forzata".`,'ok');$('hardUpd').hidden=false});
+  umsg('Controllo se c\'è una nuova versione…');let rv=null;
+  try{rv=await remoteVersion()}catch(e){umsg('Non riesco a contattare il sito. Riprova tra poco.','err');$('hardUpd').hidden=false;return}
+  if(rv&&+rv>+APP_VERSION){umsg(`Trovata la v${rv} (tu hai la v${APP_VERSION}). Aggiorno…`);
+    if(swReg){try{await swReg.update()}catch(e){}const w=swReg.waiting||swReg.installing;if(w){if(w.state==='installed'){applyUpdate(w);return}w.addEventListener('statechange',()=>{if(w.state==='installed')applyUpdate(w)});setTimeout(hardReload,6000);return}}
+    hardReload();return}
+  if(rv&&+rv<+APP_VERSION){umsg(`Sul sito c'è la v${rv}, più vecchia di quella che usi (v${APP_VERSION}). Hai caricato i file giusti su GitHub?`,'err');return}
+  umsg(`Hai già l'ultima versione pubblicata (v${APP_VERSION}). Se hai appena caricato i file su GitHub, aspetta 2-3 minuti che il sito si aggiorni e riprova.`,'ok');$('hardUpd').hidden=false});
 // reset totale con conferma esplicita
 $('resetAll').addEventListener('click',async()=>{
   const a=summary(M);
@@ -1036,8 +1061,8 @@ $('resetAll').addEventListener('click',async()=>{
 $('hardUpd').addEventListener('click',async()=>{
   if(!navigator.onLine){umsg('Serve internet per la ricarica forzata.','err');return}
   if(!await ask({title:'Ricarica forzata',body:'<p class="small">Cancello la copia offline dell\'app e la riscarico da internet. <b>Le tue spese e impostazioni restano.</b></p>',ok:'Ricarica ora'}))return;
-  umsg('Ricarico…');try{if('caches' in window)for(const k of await caches.keys())await caches.delete(k);if(swReg)await swReg.unregister()}catch(e){}
-  location.reload()});
+  umsg('Ricarico…');hardReload()});
+if(navigator.onLine&&location.protocol==='https:')setTimeout(()=>remoteVersion().then(v=>{if(v&&+v>+APP_VERSION){$('updBar').hidden=false;$('updBar').querySelector('span').textContent=`È disponibile la v${v} dell'app`;$('updBtn').onclick=()=>{$('updBtn').textContent='Aggiorno…';hardReload()}}}).catch(()=>{}),1500);
 load();const nr=applyRec()+applyExtras();if(S.pin)setTimeout(showLock,0);render();route();if(nr)toast(`Inserite ${nr} spese ricorrenti di questo mese`,false);
 }
 </script>
