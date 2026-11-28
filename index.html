@@ -171,9 +171,8 @@ input.bad{border-color:var(--red);background:var(--red2)}
       <div class="mut" id="hSub"></div>
       <div class="days" id="days" aria-hidden="true"></div>
     </div>
-    <div class="mleft" id="hMLeft" role="status" aria-live="polite" hidden></div>
     <div id="hAlerts"></div>
-    <details class="help"><summary>ⓘ Cos'è il residuo utilizzabile?</summary><span id="qHelp"></span></details>
+    <details class="help"><summary>ⓘ Cos'è il disponibile nel mese?</summary><span id="qHelp"></span></details>
     <h2 id="hMonthT">Il tuo mese</h2>
     <div id="hGroups"></div>
     <a href="#mese" id="toMonth" class="btn" style="text-decoration:none;color:var(--ink)">Dettagli e movimenti del mese ›</a>
@@ -607,10 +606,13 @@ function render(){
   else{const st=left<0?'over':sp>quotaLimit*pace+.5?'warn':'';if(st){hero.classList.add(st);$('hMeter').classList.add(st)}
     $('hLab').textContent=left<0?'Hai sforato la quota di':YY?'Ti restano quest\'anno':MM?'Ti restano questo mese':'Ti restano questa settimana';$('hBig').textContent=eur(Math.abs(left));
     $('hSub').textContent=`Spesi ${eur(sp)} di ${eur(quotaLimit)}${st==='warn'?' · stai andando più veloce del previsto':''}`;$('hBar').style.width=(quotaLimit>0?Math.min(100,sp/quotaLimit*100):0)+'%'}
+  {const inc=income(cur),out=monthOut(cur),ml=inc-out;$('t-home').textContent='Questo mese';$('days').hidden=true;hero.className='hero';$('hMeter').className='meter';
+   $('qHelp').textContent='È quello che ti resta del mese: le entrate meno tutte le uscite registrate nel mese, in qualsiasi categoria (spese, quote, versamenti su PAC e fondi). Riparte il primo del mese.';
+   if(inc){const st=ml<0?'over':'';if(st){hero.classList.add(st);$('hMeter').classList.add(st)}
+    $('hLab').textContent=ml<0?'Sei sotto nel mese di':'Disponibile nel mese';$('hBig').textContent=eur(Math.abs(ml));
+    $('hSub').textContent=`Entrate ${eur(inc)} − uscite ${eur(out)}`;$('hBar').style.width=Math.min(100,out/inc*100)+'%'}}
   const per=days.map(d=>wv.filter(x=>x.d===d).reduce((a,x)=>a+x.a,0)),mx=Math.max(quotaLimit/7*1.6,...per,1);
   $('days').innerHTML=days.map((d,i)=>`<div class="day${d===td?' today':''}"><b style="height:${Math.round(per[i]/mx*70)}%"></b>${'LMMGVSD'[i]}</div>`).join('');
-  {const inc=income(cur),out=monthOut(cur),ml=inc-out,el=$('hMLeft');el.hidden=!inc;
-   if(inc)el.innerHTML=`<div><div class="small">${ml<0?'Sei sotto nel mese di':'Disponibile nel mese'}</div><div class="v${ml<0?' neg':''}">${eur(Math.abs(ml))}</div></div><div class="small" style="text-align:right">Entrate ${eur(inc)}<br>− uscite ${eur(out)}</div>`}
   $('hMonthT').textContent='Il tuo mese: '+mName(cur);$('hGroups').innerHTML=groupsHTML(cur);
   // salvadanaio: settimane chiuse, quota del mese di ciascuna settimana
   const weeks=pigPeriods(),pt=weeks.reduce((a,w)=>a+w.left,0),lw=weeks[weeks.length-1],U=YY?['anno chiuso','anni chiusi','annuali','Dal prossimo anno']:MM?['mese chiuso','mesi chiusi','mensili','Dal mese prossimo']:['settimana chiusa','settimane chiuse','settimanali','Da lunedì'];$('pig').hidden=!(quotaLimit>0);
@@ -1002,7 +1004,7 @@ $('sNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sNav').classList.contains('open')){closeSNav();$('sMenuBtn').focus()}});
 // ---------- piano dello stipendio del mese (come nel foglio Excel): spese mensili, PAC, fondo, quote settimanali
 function mondays(k){const[y,m]=k.split('-').map(Number),out=[];for(let d=1;d<=new Date(y,m,0).getDate();d++){const x=new Date(y,m-1,d);if(x.getDay()===1)out.push(x)}return out}
-function planOf(k){const mo=month(k);mo.plan=mo.plan||{};const p=mo.plan,ws=mondays(k),q=S.week>0?S.week:quotaFor(ws[0]||pd(k+'-01')),nW=p.nW||ws.length,inc=income(k),
+function planOf(k){const mo=month(k);mo.plan=mo.plan||{};const p=mo.plan,ws=mondays(k),q=p.q!=null?p.q:S.week>0?S.week:quotaFor(ws[0]||pd(k+'-01')),nW=p.nW||ws.length,inc=income(k),
   pac=p.pac!=null?p.pac:S.pac,per=qPer(),spese=per==='week'?q*nW:monthQuota(k),liq=Math.round((inc-spese-pac)*100)/100;return{p,ws:per==='week'?ws.slice(0,nW):[],q,nW,inc,pac,spese,liq,per,tx:p.tx||(p.tx={})}}
 const ORD=['1ª','2ª','3ª','4ª','5ª','6ª'];
 function linkCat(acc){return S.cats.find(c=>c.acc===acc)}
@@ -1013,7 +1015,7 @@ function planTxRow(k,key,label,amount,acc,extra){const t=planOf(k).tx[key];
 function renderPlanMonth(k){const box=$('mPlan');if(!income(k)){box.innerHTML='<b>'+W('plan')+'</b><p class="small" style="margin:.25rem 0 0">Inserisci le entrate per vedere come dividere lo stipendio.</p>';return}
   const P=planOf(k),cur=ym(new Date()),today=iso(new Date()),ic=linkCat('inv'),lc=linkCat('liq');
   const head=`<div class="pl" style="font-size:1.125rem"><b style="text-transform:uppercase;letter-spacing:.03em">${esc(MESI[+k.slice(5,7)-1])}</b><b class="amt">${eur(AUT()?grossInc(k):P.inc)}</b></div><div class="small" style="margin-bottom:.4rem">${W('inc')}${grossInc(k)!==incomeBase(k)?' + entrate extra':''}</div>`+(AUT()&&S.taxPct?planTxRow(k,'tax','Tasse e contributi',taxOf(k),'tax',`${esc(fmt(S.taxPct))}% di ${esc(eur(grossInc(k)))}. Segnandolo, l'importo va nel fondo <b>🧾 Tasse e contributi</b> (Obiettivi → Fondi per impegni futuri): non cambia conto corrente, PAC o fondo liquidità. Restano ${esc(eur(P.inc))} da dividere.`):'');
-  const speseRow=`<div class="prow"><div class="pl"><b class="amt">${eur(P.spese)}</b><span>Spese mensili</span></div>${P.per!=='week'?`<div class="small">${P.per==='month'?'Quota mensile':`Quota annuale ${esc(eur(yearQuota(+k.slice(0,4))))} ÷ 12`} · restano sul conto corrente</div>`:''}<div class="small"${P.per!=='week'?' hidden':''}>Quota settimanale ${esc(eur(P.q))} × <select class="num pdate" id="pW" aria-label="Numero di settimane">${[4,5,6].map(n=>`<option${n===P.nW?' selected':''}>${n}</option>`).join('')}</select> settimane · restano sul conto corrente</div></div>`;
+  const speseRow=`<div class="prow"><div class="pl"><b class="amt">${eur(P.spese)}</b><span>Spese mensili</span></div>${P.per!=='week'?`<div class="small">${P.per==='month'?'Quota mensile':`Quota annuale ${esc(eur(yearQuota(+k.slice(0,4))))} ÷ 12`} · restano sul conto corrente</div>`:''}<div class="small"${P.per!=='week'?' hidden':''}><label for="pQ" style="display:inline-flex;gap:.35rem;align-items:center">Quota settimanale <input class="num" id="pQ" inputmode="decimal" value="${esc(fmt(Math.round(P.q*100)/100))}" style="width:5.5rem;min-height:2.5rem;font-weight:700"> €</label> × <select class="num pdate" id="pW" aria-label="Numero di settimane">${[4,5,6].map(n=>`<option${n===P.nW?' selected':''}>${n}</option>`).join('')}</select> settimane · restano sul conto corrente</div></div>`;
   const pacRow=`<div class="prow"><div class="pl"><label for="pPac" style="display:flex;gap:.5rem;align-items:center"><input class="num" id="pPac" inputmode="decimal" value="${esc(fmt(P.pac))}" style="width:7.5rem;min-height:2.5rem;font-weight:700"> €</label><span>PAC / investimenti</span></div><div class="small">${ic?`Registrato nella categoria "${esc(ic.l)}"`:'Va direttamente nel saldo Investimenti'}</div>${txAct('pac',P.tx.pac,'inv',P.pac)}</div>`;
   const liqRow=planTxRow(k,'liq','Fondo liquidità',P.liq,'liq',`Quello che resta: ${esc(eur(P.inc))} − ${esc(eur(P.spese))} − ${esc(eur(P.pac))}${P.liq<0?` · <b class="warn-t">le voci superano ${W('incl')}</b>`:''}${lc?` · categoria "${esc(lc.l)}"`:''}`);
   const weeks=P.ws.map((w,i)=>{const end=addDays(w,6),key='w'+(i+1),past=iso(w)<=today;return planTxRow(k,key,`Quota ${ORD[i]} settimana`,P.q,null,`${w.toLocaleDateString('it-IT',{day:'numeric',month:'short'})} – ${end.toLocaleDateString('it-IT',{day:'numeric',month:'short'})}${!P.tx[key]&&past&&k===cur?(iso(addDays(w,7))>today?' · <b class="warn-t">da trasferire</b>':' · non segnata'):''}`)}).join('');
@@ -1038,6 +1040,8 @@ $('mPlan').addEventListener('click',e=>{const a=e.target.closest('[data-pdo]'),b
 $('mPlan').addEventListener('change',e=>{const t=e.target,k=curM,P=planOf(k),u=snapMonth(k);
   if(t.dataset.pdt&&t.value){const key=t.dataset.pdt,tx=P.tx[key];if(tx){tx.d=t.value;const mo=month(k);if(tx.made){const it=mo.items.find(x=>x.id===tx.made);if(it)it.d=t.value}persist();undo=u;t.blur();render();toast('Data aggiornata: '+pd(t.value).toLocaleDateString('it-IT'),true)}return}
   if(t.id==='pW'){P.p.nW=+t.value;persist();undo=u;render();toast(`Spese mensili: ${t.value} settimane`,true)}
+  if(t.id==='pQ'){const v=num(t.value);if(isNaN(v)||v<0){fieldErr(t,$('pMsg'),'Scrivi un importo, per esempio 120.');return}
+    P.p.q=S.week>0&&Math.abs(v-S.week)<.005?undefined:v;persist();undo=u;t.blur();render();toast(`Quota settimanale di ${mName(k)}: ${eur(v)} × ${P.nW} = ${eur(v*P.nW)}`,true);return}
   if(t.id==='pPac'){const v=num(t.value);if(isNaN(v)||v<0){fieldErr(t,$('pMsg'),'Scrivi un importo, per esempio 284.');return}if(P.tx.pac){t.value=fmt(P.pac);$('pMsg').textContent='Hai già segnato il trasferimento: tocca Annulla prima di cambiare l\'importo.';$('pMsg').className='msg err';return}
     P.p.pac=Math.abs(v-S.pac)<.005?undefined:v;persist();undo=u;t.blur();render();toast(`PAC di ${mName(k)}: ${eur(v)}`,true)}});
 // ---------- navigazione
@@ -1047,7 +1051,7 @@ function route(){if(location.hash==='#add'){history.replaceState(null,'','#home'
   document.querySelector('main').classList.toggle('wide',v==='set');if(v==='set'){renderSet();setSec(curSec)}else closeSNav();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='24' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='26' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
