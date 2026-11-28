@@ -1,6 +1,6 @@
 // Service worker: rende l'app installabile e utilizzabile anche offline.
 // Quando aggiorni l'app, cambia il numero di versione qui sotto.
-const VERSION = 'spese-v1';
+const VERSION = 'spese-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
