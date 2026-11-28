@@ -142,7 +142,7 @@ input.bad{border-color:var(--red);background:var(--red2)}
       <div class="mut" id="hSub"></div>
       <div class="days" id="days" aria-hidden="true"></div>
     </div>
-    <details class="help"><summary>ⓘ Cos'è la quota settimanale?</summary>È quanto puoi spendere a settimana nelle categorie "di tutti i giorni" (uscite, pranzi, sigarette, imprevisti). Si calcola dai Desideri del mese o dal valore che imposti tu. Si azzera ogni lunedì.</details>
+    <details class="help"><summary>ⓘ Cos'è il residuo utilizzabile?</summary><span id="qHelp"></span></details>
     <h2 id="hMonthT">Il tuo mese</h2>
     <div id="hGroups"></div>
     <a href="#mese" id="toMonth" class="btn" style="text-decoration:none;color:var(--ink)">Dettagli e movimenti del mese ›</a>
@@ -179,16 +179,23 @@ input.bad{border-color:var(--red);background:var(--red2)}
       <div class="grid2" id="accForm"></div><p class="msg" id="accMsg" role="status"></p></div>
     <h2>Obiettivo di risparmio</h2>
     <div class="card"><div style="display:flex;justify-content:space-between"><span id="gTxt"></span><b id="gPct"></b></div><div class="meter"><i id="gBar"></i></div><div class="small" id="gNote"></div>
-      <div class="grid2"><div><label class="field" for="gGoal">Obiettivo (€)</label><input class="num" id="gGoal" inputmode="decimal"></div>
-      <div><label class="field" for="gDate">Da raggiungere entro</label><input class="num" type="month" id="gDate"></div></div>
+      <div class="grid2">
+        <div><label class="field" for="gGoal">Obiettivo (€)</label><input class="num" id="gGoal" inputmode="decimal"></div>
+        <div><label class="field" for="gPac">Versamento mensile PAC (€)</label><input class="num" id="gPac" inputmode="decimal"></div>
+        <div><label class="field" for="gBirth">La tua data di nascita</label><input class="num" type="date" id="gBirth"></div>
+        <div><label class="field" for="gAge">Entro i … anni</label><input class="num" id="gAge" inputmode="numeric" placeholder="es. 30"></div>
+        <div><label class="field" for="gDate">oppure entro il mese</label><input class="num" type="month" id="gDate"></div>
+      </div>
+      <p class="small" id="gAgeNote" style="margin:.4rem 0 0"></p>
       <div id="gPlan" class="impact" style="margin-top:.75rem" aria-live="polite"></div></div>
-    <h2>Salvadanaio degli avanzi</h2>
-    <div class="card"><p class="small" style="margin-top:0">Somma, settimana per settimana, quanto è avanzato (o mancato) rispetto alla quota di quel mese.</p>
-      <label class="field" for="pgStart">Conta a partire dalla settimana del</label><input type="date" id="pgStart" class="num">
-      <button class="btn" id="pgFirst">Dalla prima spesa registrata</button><button class="btn" id="pgToday">Da questa settimana</button>
+    <h2 id="pgT">Salvadanaio degli avanzi</h2>
+    <div class="card"><p class="small" style="margin-top:0" id="pgDesc"></p>
+      <label class="field" for="pgStart">Conta a partire dal</label><input type="date" id="pgStart" class="num">
+      <button class="btn" id="pgFirst">Dalla prima spesa registrata</button><button class="btn" id="pgToday">Da adesso</button>
       <div id="pgList" style="margin-top:.5rem"></div></div>
     <h2>Proiezione del PAC</h2>
-    <div class="card" id="pTab"></div><p class="small" id="pNote"></p>
+    <div class="card"><label class="field" for="gRate" style="margin-top:0">Rendimento annuo ipotizzato (%)</label><input class="num" id="gRate" inputmode="decimal">
+      <div id="pTab" style="margin-top:.5rem"></div></div><p class="small" id="pNote"></p>
   </section>
 
   <!-- IMPOSTAZIONI -->
@@ -204,6 +211,7 @@ input.bad{border-color:var(--red);background:var(--red2)}
         <div><label class="field" for="sP2">Risparmi %</label><input class="num" id="sP2" inputmode="numeric"></div>
       </div>
       <label class="field" for="sWeek">Quota settimanale (€, vuoto = calcolata dai Desideri)</label><input class="num" id="sWeek" inputmode="decimal">
+      <label class="field" for="sMode">Residuo utilizzabile e salvadanaio</label><select class="num" id="sMode"><option value="week">Per settimana</option><option value="month">Per mese</option></select>
       <label class="field" for="sBig">Chiedi conferma sopra (€)</label><input class="num" id="sBig" inputmode="decimal">
       <p class="msg" id="sMsg" role="status"></p>
       <button class="btn pri" id="sApply">Salva impostazioni</button>
@@ -220,8 +228,6 @@ input.bad{border-color:var(--red);background:var(--red2)}
         <div><label class="field" for="rStart">A partire da</label><select id="rStart" class="num"><option value="next">Dal prossimo mese</option><option value="this">Da questo mese</option></select></div>
       </div>
       <button class="btn pri" id="rAdd">+ Aggiungi ricorrente</button><p class="msg" id="rMsg" role="status"></p></div>
-    <h2>Proiezione PAC</h2>
-    <div class="card grid2" id="pacForm"></div>
     <h2>App</h2>
     <div class="card"><div class="row" style="border:0;padding-top:0"><span>Versione installata</span><b id="appVer"></b></div>
       <button class="btn pri" id="chkUpd">⟳ Aggiorna l'app</button><button class="btn" id="hardUpd" hidden>Ricarica forzata</button>
@@ -230,6 +236,7 @@ input.bad{border-color:var(--red);background:var(--red2)}
     <h2>Dati</h2>
     <div class="card"><p class="small" style="margin-top:0">I dati restano solo su questo dispositivo. "Backup" crea una copia; "Ripristina" la ricarica e sostituisce tutto; "Importa spese" aggiunge movimenti (per esempio il tuo storico) senza cancellare niente.</p>
       <button class="btn" id="bk">⬇ Backup</button><label class="btn" style="cursor:pointer">⬆ Ripristina<input type="file" id="rs" accept=".json,application/json" hidden></label><label class="btn" style="cursor:pointer">📥 Importa spese<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn" id="exp">📊 Excel</button>
+      <hr style="border:0;border-top:1px solid var(--line);margin:1rem 0 .5rem"><b>Zona pericolosa</b><p class="small" style="margin:.25rem 0 0">Cancella tutte le spese, le categorie e le impostazioni da questo dispositivo.</p><button class="btn danger" id="resetAll">🗑 Reset: cancella tutti i dati</button>
       <p class="msg" id="dMsg" role="status"></p></div>
   </section>
 </main>
@@ -272,7 +279,7 @@ const ICONS=['🏠','💡','🛒','🚌','🚆','⛽','📱','💊','💈','🍽
 const cat0=k=>S.cats.find(c=>c.k===k)||{k,l:'Senza categoria',i:'•',g:'extra',q:0};
 const hasCat=k=>S.cats.some(c=>c.k===k);
 const newKey=l=>(l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'cat')+'-'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
-const DEF={v:5,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:''};
+const DEF={v:5,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:'',goalAge:0,birth:'',mode:'week'};
 const KEY='lemiespese-v1';
 let S=structuredClone(DEF),M={},curM=ym(new Date()),undo=null;
 const $=id=>document.getElementById(id);
@@ -303,6 +310,11 @@ function state(g,spend,s,k){
   return{c:'ok',i:'✓',t:'In linea'}}
 function quotaFor(d){if(S.week>0)return S.week;const k=ym(d);return income(k)*split(k)[1]/100*12/52}
 function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)} // nuova data, nessuna mutazione
+function monthQuota(k){if(S.week>0)return S.week*52/12;return income(k)*split(k)[1]/100}
+function quotaSpent(k){return(M[k]?M[k].items:[]).filter(x=>inQuota(x.c)).reduce((a,x)=>a+x.a,0)}
+function pigMonths(){const cur=ym(new Date()),out=[];let[y,m]=(S.pigStart||iso(new Date())).slice(0,7).split('-').map(Number);
+  for(let i=0;i<240;i++){const k=y+'-'+String(m).padStart(2,'0');if(k>=cur)break;const q=monthQuota(k),sp=quotaSpent(k);out.push({k,q,sp,left:q-sp});m++;if(m>12){m=1;y++}}return out}
+function pigPeriods(){return S.mode==='month'?pigMonths().map(p=>({...p,label:mName(p.k)})):pigWeeks().map(w=>({...w,label:'Sett. dal '+w.from.toLocaleDateString('it-IT',{day:'numeric',month:'short'})}))}
 function pigWeeks(){const m0=monday(new Date()),byDay={};for(const x of all())if(inQuota(x.c))byDay[x.d]=(byDay[x.d]||0)+x.a;
   const out=[];let w=monday(pd(S.pigStart||iso(m0)));for(let i=0;i<520&&w<m0;i++,w=addDays(w,7)){let sp=0;for(let j=0;j<7;j++)sp+=byDay[iso(addDays(w,j))]||0;const q=quotaFor(w);out.push({from:w,q,sp,left:q-sp})}return out}
 function weekQuota(){if(S.week>0)return S.week;const k=ym(new Date());return income(k)*split(k)[1]/100*12/52}
@@ -355,7 +367,7 @@ function calc(src){
 // ---------- foglio di inserimento
 let ex='',cat=null,date=iso(new Date()),editId=null,showAll=false,confirm=null;
 function usage(){const n={};for(const x of all())n[x.c]=(n[x.c]||0)+1;return n}
-function ordered(){const n=usage();return[...S.cats].sort((a,b)=>(n[b.k]||0)-(n[a.k]||0)||S.cats.indexOf(a)-S.cats.indexOf(b))}
+function ordered(){const n=usage();return[...S.cats].sort((a,b)=>(b.p?1:0)-(a.p?1:0)||(n[b.k]||0)-(n[a.k]||0)||S.cats.indexOf(a)-S.cats.indexOf(b))}
 function lastItem(){return all().filter(x=>x.t).sort((a,b)=>b.t-a.t)[0]}
 function openSheet(id,preset){opener=document.activeElement;editId=id||null;const it=id?all().find(x=>x.id===id):preset;
   ex=it?fmt(it.a):'';cat=it?it.c:(lastItem()||{}).c||null;if(cat&&!hasCat(cat))cat=null;date=id&&it?it.d:iso(new Date());$('sNote').value=it?(it.n||''):'';
@@ -370,8 +382,8 @@ function drawSheet(){
   const r=calc(ex),v=r.err?0:r.v;$('dEx').textContent=ex||'0';$('dEx').classList.toggle('zero',!ex);
   const res=$('dRes');res.classList.toggle('err',!!r.err||(!r.empty&&v<=0));
   res.textContent=r.err?r.err:r.empty?'Puoi anche scrivere calcoli: 10/2 · 300+21,3':v<=0?'L\'importo deve essere maggiore di zero':r.op?'= '+eur(v):eur(v);
-  const list=showAll?ordered():ordered().slice(0,6);if(cat&&!hasCat(cat))cat=null;if(cat&&!list.find(c=>c.k===cat))list.push(cat0(cat));
-  $('sCats').innerHTML=list.map(c=>`<button class="chip${c.k===cat?' on':''}" role="radio" aria-checked="${c.k===cat}" data-c="${c.k}"><span aria-hidden="true">${c.i}</span>${esc(c.l)}</button>`).join('');
+  const ord=ordered(),list=showAll?ord:ord.slice(0,Math.max(6,ord.filter(c=>c.p).length));if(cat&&!hasCat(cat))cat=null;if(cat&&!list.find(c=>c.k===cat))list.push(cat0(cat));
+  $('sCats').innerHTML=list.map(c=>`<button class="chip${c.k===cat?' on':''}" role="radio" aria-checked="${c.k===cat}" data-c="${c.k}"><span aria-hidden="true">${c.i}</span>${esc(c.l)}${c.p?' <span aria-label="principale">★</span>':''}</button>`).join('');
   $('sMore').textContent=showAll?'Mostra meno':`Mostra tutte le ${S.cats.length} categorie`;$('sMore').hidden=S.cats.length<=6;
   if(!S.cats.length)$('sCats').innerHTML='<p class="small" style="margin:0">Non hai ancora categorie. <a href="#impostazioni" id="goCats">Creale in Impostazioni</a>.</p>';
   const t=iso(new Date()),y=new Date();y.setDate(y.getDate()-1);const ys=iso(y),other=date!==t&&date!==ys;
@@ -420,7 +432,7 @@ $('sDel').addEventListener('click',()=>{for(const mk in M){const i=M[mk].items.f
 function row(it,long){const c=cat0(it.c);const d=pd(it.d).toLocaleDateString('it-IT',long?{weekday:'short',day:'numeric',month:'short'}:{weekday:'long',day:'numeric'});
   return `<li><button class="item" data-e="${esc(it.id)}" aria-label="Modifica: ${esc(c.l)}, ${esc(eur(it.a))}"><span class="ico" aria-hidden="true">${c.i}</span><span class="t">${esc(c.l)}<small>${it.r?'<span class="tag">🔁 Ricorrente</span>':''}${esc(d)}${it.n?' · '+esc(it.n):''}</small></span><span class="amt">${eur(it.a)}</span><span class="chev" aria-hidden="true">›</span></button></li>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)openSheet(b.dataset.e)});
-function planLine(){const p=goalPlan();if(!p.n)return '';return `<p class="small" style="margin:.5rem 0 0">🎯 Per l'obiettivo entro ${esc(p.last)}: <b>${esc(eur(p.month))}/mese</b>${p.rb>0&&p.month>p.rb+.005?` · ${esc(eur(p.month-p.rb))} in più del budget`:''} · <a href="#obiettivi">dettagli</a></p>`}
+function planLine(){const p=goalPlan();if(!p.n)return '';return `<p class="small" style="margin:.5rem 0 0">🎯 Per l'obiettivo entro ${esc(p.last)}: <b>${esc(eur(p.month))}/mese</b>${p.rb>0&&p.month>p.rb+.005?` · ${esc(eur(p.month-p.rb))} in più del PAC attuale`:''} · <a href="#obiettivi">dettagli</a></p>`}
 function groupsHTML(k){const now=new Date(),cur=ym(now),dim=new Date(+k.slice(0,4),+k.slice(5,7),0).getDate(),pace=k===cur?now.getDate()/dim:null;
   if(!income(k))return '<div class="card small">Inserisci le entrate in Impostazioni per vedere Spendibile, Speso e Residuo.</div>';
   return budget(k).map(b=>{const risp=b.k==='risp',p=b.spend>0?Math.min(100,b.s/b.spend*100):0,mc=risp?(b.st.c==='done'?'':'warn'):b.st.c==='ok'?'':b.st.c;
@@ -432,18 +444,21 @@ function groupsHTML(k){const now=new Date(),cur=ym(now),dim=new Date(+k.slice(0,
 function render(){
   const now=new Date(),cur=ym(now),m0=monday(now),days=[...Array(7)].map((_,i)=>{const d=new Date(m0);d.setDate(d.getDate()+i);return iso(d)}),td=iso(now);
   $('barMonth').innerHTML=`Mese attivo: <b style="text-transform:capitalize">${esc(mName(cur))}</b>`;
-  const W=weekQuota(),wv=all().filter(x=>days.includes(x.d)&&inQuota(x.c)),sp=wv.reduce((a,x)=>a+x.a,0),left=W-sp,hero=$('hero'),pace=(((now.getDay()+6)%7)+1)/7;
+  const MM=S.mode==='month',dimC=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const W=MM?monthQuota(cur):weekQuota(),wv=all().filter(x=>days.includes(x.d)&&inQuota(x.c)),sp=MM?quotaSpent(cur):wv.reduce((a,x)=>a+x.a,0),left=W-sp,hero=$('hero'),pace=MM?now.getDate()/dimC:(((now.getDay()+6)%7)+1)/7;
+  $('t-home').textContent=MM?'Questo mese':'Questa settimana';$('days').hidden=MM;
+  $('qHelp').textContent=MM?'È quanto puoi spendere nel mese nelle categorie "di tutti i giorni" (quelle con la spunta "Nella quota"). Si calcola dai Desideri del mese o dalla quota settimanale che imposti tu (× 52 / 12). Si azzera il primo del mese.':'È quanto puoi spendere a settimana nelle categorie "di tutti i giorni" (quelle con la spunta "Nella quota"). Si calcola dai Desideri del mese o dal valore che imposti tu. Si azzera ogni lunedì.';
   hero.className='hero';$('hMeter').className='meter';
   if(!S.income&&!S.week){$('hLab').textContent='Benvenuto!';$('hBig').textContent='Inizia qui';$('hSub').innerHTML='Vai in <a href="#impostazioni">Impostazioni</a> e inserisci le entrate: l\'app calcola Spendibile e quota settimanale.';$('hBar').style.width='0'}
   else{const st=left<0?'over':sp>W*pace+.5?'warn':'';if(st){hero.classList.add(st);$('hMeter').classList.add(st)}
-    $('hLab').textContent=left<0?'Hai sforato la quota di':'Ti restano questa settimana';$('hBig').textContent=eur(Math.abs(left));
+    $('hLab').textContent=left<0?'Hai sforato la quota di':MM?'Ti restano questo mese':'Ti restano questa settimana';$('hBig').textContent=eur(Math.abs(left));
     $('hSub').textContent=`Spesi ${eur(sp)} di ${eur(W)}${st==='warn'?' · stai andando più veloce del previsto':''}`;$('hBar').style.width=(W>0?Math.min(100,sp/W*100):0)+'%'}
   const per=days.map(d=>wv.filter(x=>x.d===d).reduce((a,x)=>a+x.a,0)),mx=Math.max(W/7*1.6,...per,1);
   $('days').innerHTML=days.map((d,i)=>`<div class="day${d===td?' today':''}"><b style="height:${Math.round(per[i]/mx*70)}%"></b>${'LMMGVSD'[i]}</div>`).join('');
   $('hMonthT').textContent='Il tuo mese: '+mName(cur);$('hGroups').innerHTML=groupsHTML(cur);
   // salvadanaio: settimane chiuse, quota del mese di ciascuna settimana
-  const weeks=pigWeeks(),pt=weeks.reduce((a,w)=>a+w.left,0),lw=weeks[weeks.length-1];$('pig').hidden=!(W>0);
-  $('pig').innerHTML=weeks.length?`<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi settimanali</div><b class="${pt<0?'neg':'pos'}">${pt<0?'':'+'}${eur(pt)}</b><div class="small">${weeks.length} ${weeks.length===1?'settimana chiusa':'settimane chiuse'} dal ${esc(pd(S.pigStart).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}))} · ultima ${lw.left<0?'':'+'}${esc(eur(lw.left))}${pt>20?' · puoi spostarli nei Risparmi':''}</div></div>`:'<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi settimanali</div>Da lunedì qui vedrai quanto ti è avanzato della quota.</div>';
+  const weeks=pigPeriods(),pt=weeks.reduce((a,w)=>a+w.left,0),lw=weeks[weeks.length-1],U=MM?['mese chiuso','mesi chiusi','mensili','Dal mese prossimo']:['settimana chiusa','settimane chiuse','settimanali','Da lunedì'];$('pig').hidden=!(W>0);
+  $('pig').innerHTML=weeks.length?`<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi ${U[2]}</div><b class="${pt<0?'neg':'pos'}">${pt<0?'':'+'}${eur(pt)}</b><div class="small">${weeks.length} ${weeks.length===1?U[0]:U[1]} dal ${esc(pd(S.pigStart).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}))} · ultima ${lw.left<0?'':'+'}${esc(eur(lw.left))}${pt>20?' · puoi spostarli nei Risparmi':''}</div></div>`:`<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi ${U[2]}</div>${U[3]} qui vedrai quanto ti è avanzato della quota.</div>`;
   const rec=all().sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0)).slice(0,8);
   $('recent').innerHTML=rec.length?rec.map(x=>row(x,false)).join(''):'<li class="empty">Nessuna spesa ancora.<br>Tocca <b>+</b> in basso per aggiungere la prima.</li>';
   renderMonth();renderGoals()}
@@ -473,12 +488,16 @@ $('mPrev').addEventListener('click',()=>{const[y,m]=curM.split('-').map(Number);
 $('mNext').addEventListener('click',()=>{const[y,m]=curM.split('-').map(Number);curM=ym(new Date(y,m,1));render()});
 // ---------- saldi, obiettivo, proiezione
 const ACC=[['cc','Conto corrente'],['inv','Investimenti (PAC)'],['liq','Fondo liquidità']];
+// età e mesi: la data di nascita rende esatti scadenze e proiezioni
+function ageNow(){if(!S.birth)return null;const b=pd(S.birth),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a}
+function monthAtAge(a){const b=pd(S.birth);return ym(new Date(b.getFullYear()+a,b.getMonth(),1))}
+function monthsUntil(k){const n=new Date(),[y,m]=k.split('-').map(Number);return (y-n.getFullYear())*12+(m-(n.getMonth()+1))} // versamenti da mese prossimo a k incluso
 // quanto versare al mese per raggiungere l'obiettivo entro la data scelta
-function goalPlan(){const have=ACC.filter(([k])=>S.accIn[k]).reduce((a,[k])=>a+S.acc[k],0),miss=S.goal-have,now=new Date(),cur=ym(now),rb=income(cur)*split(cur)[2]/100;
+function goalPlan(){const have=ACC.filter(([k])=>S.accIn[k]).reduce((a,[k])=>a+S.acc[k],0),miss=S.goal-have,now=new Date(),cur=ym(now),rb=S.pac;
   if(!S.goal)return{t:'Imposta un obiettivo per sapere quanto versare.'};
   if(miss<=0)return{t:'Obiettivo raggiunto: non serve versare altro. 🎉',c:'ok',miss:0};
   const r={miss,rb};
-  if(S.goalDate&&S.goalDate>cur){const[gy,gm]=S.goalDate.split('-').map(Number),n=(gy-now.getFullYear())*12+(gm-(now.getMonth()+1));r.n=n;r.month=miss/n;r.week=r.month*12/52;
+  if(S.goalDate&&S.goalDate>cur){const n=monthsUntil(S.goalDate);r.n=n;r.month=miss/n;r.week=r.month*12/52;
     r.first=mName(ym(new Date(now.getFullYear(),now.getMonth()+1,1)));r.last=mName(S.goalDate)}
   else if(S.goalDate&&S.goalDate<=cur)r.past=true;
   if(rb>0)r.eta=ym(new Date(now.getFullYear(),now.getMonth()+Math.ceil(miss/rb),1));
@@ -487,30 +506,38 @@ function renderPlan(){const p=goalPlan(),el=$('gPlan');el.className='impact';
   if(p.t){el.textContent=p.t;return}
   let h='';
   if(p.n){h+=`Per arrivare a <b>${esc(eur(S.goal))}</b> entro <b>${esc(p.last)}</b> devi versare <b>${esc(eur(p.month))} al mese</b> (circa ${esc(eur(p.week))} a settimana), per ${p.n} ${p.n===1?'mese':'mesi'} da ${esc(p.first)}.`;
-    if(p.rb>0){const d=p.month-p.rb;h+=d>0.005?`<br>Il tuo budget Risparmi è ${esc(eur(p.rb))} al mese: <b>ti mancano ${esc(eur(d))} al mese</b>. Puoi alzare la % Risparmi o spostare la data.`:`<br>Il tuo budget Risparmi (${esc(eur(p.rb))} al mese) basta, con ${esc(eur(-d))} di margine.`;if(d>0.005)el.classList.add('warn')}}
+    if(p.rb>0){const d=p.month-p.rb;h+=d>0.005?`<br>Il tuo versamento PAC mensile è ${esc(eur(p.rb))}: <b>ti mancano ${esc(eur(d))} al mese</b>. Puoi aumentare il versamento o spostare la data.`:`<br>Il tuo versamento PAC mensile (${esc(eur(p.rb))}) basta, con ${esc(eur(-d))} di margine.`;if(d>0.005)el.classList.add('warn')}}
   else h+=p.past?'La data scelta è già passata: scegline una futura. ':'Scegli entro quando vuoi raggiungerlo per sapere quanto versare al mese. ';
-  if(p.eta&&!p.n)h+=`<br>Con il budget Risparmi attuale (${esc(eur(p.rb))} al mese) lo raggiungi verso <b>${esc(mName(p.eta))}</b>.`;
+  if(!p.rb)h+='<br>Inserisci il versamento mensile PAC per sapere quando lo raggiungi.';
+  if(p.eta&&!p.n)h+=`<br>Versando ${esc(eur(p.rb))} al mese lo raggiungi verso <b>${esc(mName(p.eta))}</b>.`;
   else if(p.eta&&p.n&&p.eta>S.goalDate)h+=`<br>Al ritmo attuale lo raggiungeresti verso ${esc(mName(p.eta))}.`;
-  el.innerHTML=h}
-function renderPig(){if(document.activeElement!==$('pgStart'))$('pgStart').value=S.pigStart;$('pgStart').max=iso(new Date());const ws=pigWeeks().slice(-6).reverse();
-  $('pgList').innerHTML=ws.length?ws.map(w=>`<div class="row"><span>Sett. dal ${esc(w.from.toLocaleDateString('it-IT',{day:'numeric',month:'short'}))}</span><span class="amt ${w.left<0?'neg':'pos'}">${w.left<0?'':'+'}${eur(w.left)} <span class="small">quota ${eur(w.q)}</span></span></div>`).join(''):'<p class="small">Nessuna settimana chiusa nel periodo scelto.</p>'}
+  h+='<br><span class="small">Calcolo prudente: non considera i rendimenti.</span>';el.innerHTML=h}
+function renderPig(){if(document.activeElement!==$('pgStart'))$('pgStart').value=S.pigStart;$('pgStart').max=iso(new Date());const ws=pigPeriods().slice(-6).reverse();$('pgDesc').textContent=S.mode==='month'?'Somma, mese per mese, quanto è avanzato (o mancato) rispetto alla quota mensile.':'Somma, settimana per settimana, quanto è avanzato (o mancato) rispetto alla quota di quel mese.';
+  $('pgList').innerHTML=ws.length?ws.map(w=>`<div class="row"><span style="text-transform:capitalize">${esc(w.label)}</span><span class="amt ${w.left<0?'neg':'pos'}">${w.left<0?'':'+'}${eur(w.left)} <span class="small">quota ${eur(w.q)}</span></span></div>`).join(''):`<p class="small">Nessun${S.mode==='month'?' mese chiuso':'a settimana chiusa'} nel periodo scelto.</p>`}
 function setPig(d,label){const old=S.pigStart;S.pigStart=iso(monday(pd(d)));persist();undo=()=>{S.pigStart=old};render();toast(`Salvadanaio: conteggio ${label}`,true)}
 $('pgStart').addEventListener('change',e=>{if(e.target.value)setPig(e.target.value,'dal '+pd(e.target.value).toLocaleDateString('it-IT'))});
 $('pgFirst').addEventListener('click',()=>{const ds=all().filter(x=>inQuota(x.c)).map(x=>x.d).sort();if(!ds.length){toast('Nessuna spesa nella quota settimanale da cui partire',false);return}setPig(ds[0],'dalla prima spesa ('+pd(ds[0]).toLocaleDateString('it-IT')+')')});
 $('pgToday').addEventListener('click',()=>setPig(iso(new Date()),'da questa settimana'));
-function renderGoals(){renderPig();if(document.activeElement!==$('gDate'))$('gDate').value=S.goalDate||'';$('gDate').min=ym(new Date(new Date().getFullYear(),new Date().getMonth()+1,1));
+function renderGoals(){renderPig();const ae=document.activeElement;if(ae!==$('gDate'))$('gDate').value=S.goalDate||'';if(ae!==$('gPac'))$('gPac').value=fmt(S.pac);if(ae!==$('gBirth'))$('gBirth').value=S.birth||'';if(ae!==$('gAge'))$('gAge').value=S.goalAge||'';if(ae!==$('gRate'))$('gRate').value=fmt(S.rate*100);
+  $('gBirth').max=iso(new Date());const a=ageNow();$('gAge').disabled=!S.birth;
+  $('gAgeNote').textContent=!S.birth?'Inserisci la data di nascita per scegliere la scadenza in base all\'età.':(`Oggi hai ${a} anni.`+(S.goalAge&&S.goalDate?` Compi ${S.goalAge} anni a ${mName(S.goalDate)}.`:''));$('gDate').min=ym(new Date(new Date().getFullYear(),new Date().getMonth()+1,1));
   if(!document.activeElement||!document.activeElement.closest('#v-obiettivi')){$('accForm').innerHTML=ACC.map(([k,l])=>`<div><label class="field" for="a-${k}">${l} (€)</label><input class="num" id="a-${k}" data-a="${k}" inputmode="decimal" value="${esc(fmt(S.acc[k]))}">
-    <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-ai="${k}" ${S.accIn[k]?'checked':''} style="width:1.25rem;height:1.25rem"> Conta nell'obiettivo</label></div>`).join('');$('gGoal').value=fmt(S.goal)}
+    <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-ai="${k}" ${S.accIn[k]?'checked':''} style="width:1.25rem;height:1.25rem"> Conta nell'obiettivo di risparmio</label></div>`).join('');$('gGoal').value=fmt(S.goal)}
   const inc=ACC.filter(([k])=>S.accIn[k]),have=inc.reduce((a,[k])=>a+S.acc[k],0),p=S.goal?have/S.goal:0;
   $('gTxt').textContent=`${eur(have)} di ${eur(S.goal)}`;$('gPct').textContent=Math.round(p*100)+'%';$('gBar').style.width=Math.min(100,p*100)+'%';
   $('gNote').textContent=(inc.length?'Contano: '+inc.map(([,l])=>l).join(' + ')+'. ':'Nessun conto conta nell\'obiettivo: attivane almeno uno sopra. ')+(!S.goal?'Imposta il tuo obiettivo qui sotto.':have>=S.goal?'Obiettivo raggiunto! 🎉':`Mancano ${eur(S.goal-have)}.`);
   renderPlan();
-  const r=S.rate,mr=Math.pow(1+r,1/12)-1,fv=n=>{const mm=n*12;return S.acc.inv*Math.pow(1+mr,mm)+(mr?S.pac*(Math.pow(1+mr,mm)-1)/mr:S.pac*mm)};
-  const ages=[35,40,50,60].filter(a=>a>S.age);
-  $('pTab').innerHTML=ages.length?ages.map(a=>{const n=a-S.age;return `<div class="row"><span>A ${a} anni</span><span class="amt">${eur(fv(n))} <span class="small">versati ${eur(S.acc.inv+S.pac*12*n)}</span></span></div>`}).join(''):'<div class="small">Nessuna età futura da mostrare.</div>';
-  $('pNote').textContent=`Ipotesi: ${eur(S.pac)} al mese, rendimento ${fmt(r*100)}% annuo. Stima non garantita, prima delle tasse e senza inflazione. Parametri in Impostazioni.`}
+  const r=S.rate,mr=Math.pow(1+r,1/12)-1,fvm=n=>S.acc.inv*Math.pow(1+mr,n)+(mr?S.pac*(Math.pow(1+mr,n)-1)/mr:S.pac*n);
+  const cA=S.birth?ageNow():S.age,ages=[35,40,50,60].filter(a=>a>cA),mm=a=>S.birth?Math.max(0,monthsUntil(monthAtAge(a))):(a-cA)*12;
+  $('pTab').innerHTML=ages.length?ages.map(a=>{const n=mm(a);return `<div class="row"><span>A ${a} anni<br><span class="small">${n} versamenti</span></span><span class="amt">${eur(fvm(n))}<br><span class="small">versati ${eur(S.acc.inv+S.pac*n)}</span></span></div>`}).join(''):'<div class="small">Nessuna età futura da mostrare.</div>';
+  $('pNote').textContent=`Ipotesi: parti da ${eur(S.acc.inv)} e versi ${eur(S.pac)} a fine di ogni mese, da ${mName(ym(new Date(new Date().getFullYear(),new Date().getMonth()+1,1)))}. Rendimento ${fmt(r*100)}% annuo composto ogni mese (${fmt(Math.round(mr*1e6)/1e4)}% al mese). Stima non garantita, prima di tasse e costi, senza inflazione.`}
 $('v-obiettivi').addEventListener('change',e=>{const t=e.target,v=num(t.value);
-  if(t.id==='gDate'){const old=S.goalDate;S.goalDate=t.value||'';persist();undo=()=>{S.goalDate=old};t.blur();render();const p=goalPlan();toast(p.n?`Per l'obiettivo: ${eur(p.month)} al mese`:'Data dell\'obiettivo aggiornata',true);return}
+  if(['gPac','gRate'].includes(t.id)){if(isNaN(v)||v<0||(t.id==='gRate'&&v>30)){t.classList.add('bad');$('accMsg').textContent=t.id==='gRate'?'Il rendimento deve essere tra 0 e 30%.':'Scrivi un importo, per esempio 356.';$('accMsg').className='msg err';return}
+    t.classList.remove('bad');const old={pac:S.pac,rate:S.rate};if(t.id==='gPac')S.pac=v;else S.rate=v/100;persist();undo=()=>Object.assign(S,old);t.blur();render();toast(t.id==='gPac'?`Versamento PAC: ${eur(v)} al mese`:`Rendimento: ${fmt(v)}% annuo`,true);return}
+  if(t.id==='gBirth'){const old={birth:S.birth,goalDate:S.goalDate};S.birth=t.value||'';if(S.birth&&S.goalAge)S.goalDate=monthAtAge(S.goalAge);persist();undo=()=>Object.assign(S,old);t.blur();render();toast('Data di nascita salvata',true);return}
+  if(t.id==='gAge'){const a=parseInt(t.value,10),now=ageNow();if(!S.birth)return;if(!(a>now&&a<=100)){t.classList.add('bad');$('accMsg').textContent=`Scegli un'età maggiore di ${now}.`;$('accMsg').className='msg err';return}
+    t.classList.remove('bad');$('accMsg').textContent='';const old={goalAge:S.goalAge,goalDate:S.goalDate};S.goalAge=a;S.goalDate=monthAtAge(a);persist();undo=()=>Object.assign(S,old);t.blur();render();const p=goalPlan();toast(p.n?`Entro i ${a} anni: ${eur(p.month)} al mese`:`Obiettivo entro i ${a} anni`,true);return}
+  if(t.id==='gDate'){const old=S.goalDate;S.goalAge=0;S.goalDate=t.value||'';persist();undo=()=>{S.goalDate=old};t.blur();render();const p=goalPlan();toast(p.n?`Per l'obiettivo: ${eur(p.month)} al mese`:'Data dell\'obiettivo aggiornata',true);return}
   if(t.dataset.ai){const k=t.dataset.ai,old=S.accIn[k];S.accIn[k]=t.checked?1:0;persist();undo=()=>{S.accIn[k]=old};renderGoals();
     toast(`${ACC.find(a=>a[0]===k)[1]}: ${t.checked?'conta':'non conta più'} nell'obiettivo`,true);return}if(t.dataset.a||t.id==='gGoal'){if(isNaN(v)||v<0){t.classList.add('bad');$('accMsg').textContent='Scrivi un numero, per esempio 5.821,38.';$('accMsg').className='msg err';return}
   t.classList.remove('bad');const old=structuredClone({acc:S.acc,goal:S.goal});if(t.dataset.a)S.acc[t.dataset.a]=v;else S.goal=v;persist();undo=()=>{S.acc=old.acc;S.goal=old.goal};$('accMsg').textContent='';t.blur();renderGoals();toast('Saldo aggiornato',true)}});
@@ -521,12 +548,12 @@ function recStatus(r){const now=new Date(),k=ym(now),mo=M[k]||{items:[],rg:[]},i
   if((mo.rg||[]).includes(r.id))return `<span class="rst warn">Saltata questo mese</span> <button class="txtbtn" style="min-height:2.75rem" data-rres="${esc(r.id)}">Ripristina</button>`;
   return `<span class="rst mut">In attesa: giorno ${r.day}</span>`}
 function renderSet(){
-  $('sInc').value=fmt(S.income);['sP0','sP1','sP2'].forEach((id,i)=>$(id).value=S.split[i]);$('sWeek').value=S.week?fmt(S.week):'';$('sWeek').placeholder='calcolata: '+eur(S.income*S.split[1]/100*12/52);$('sBig').value=fmt(S.big);$('sMsg').textContent='';
+  $('sInc').value=fmt(S.income);['sP0','sP1','sP2'].forEach((id,i)=>$(id).value=S.split[i]);$('sWeek').value=S.week?fmt(S.week):'';$('sWeek').placeholder='calcolata: '+eur(S.income*S.split[1]/100*12/52);$('sBig').value=fmt(S.big);$('sMode').value=S.mode||'week';$('sMsg').textContent='';
   renderCats();
   $('rCat').innerHTML=S.cats.length?S.cats.map(c=>`<option value="${esc(c.k)}">${esc(c.i)} ${esc(c.l)}</option>`).join(''):'<option value="">Crea prima una categoria</option>';
   $('recList').innerHTML=S.rec.length?S.rec.map(r=>`<li class="item" style="cursor:default"><span class="ico" aria-hidden="true">${esc(cat0(r.c).i)}</span><span class="t">${esc(cat0(r.c).l)}<small>ogni mese, giorno ${r.day}<br>${recStatus(r)}</small></span><span class="amt">${eur(r.a)}</span><button class="iconbtn" style="border:0" data-rdel="${esc(r.id)}" aria-label="Elimina ricorrente ${esc(cat0(r.c).l)}">×</button></li>`).join(''):'<li class="empty" style="padding:.5rem">Nessuna spesa ricorrente.</li>';
-  $('pacForm').innerHTML=[['pac','Versamento PAC mensile (€)',fmt(S.pac)],['rate','Rendimento annuo ipotizzato (%)',fmt(S.rate*100)],['age','La tua età',String(S.age)]].map(([k,l,v])=>`<div><label class="field" for="p-${k}">${l}</label><input class="num" id="p-${k}" data-p="${k}" inputmode="decimal" value="${esc(v)}"></div>`).join('');
   renderInstall()}
+$('sMode').addEventListener('change',e=>{const old=S.mode;S.mode=e.target.value;persist();undo=()=>{S.mode=old};render();toast(S.mode==='month'?'Residuo e salvadanaio: per mese':'Residuo e salvadanaio: per settimana',true)});
 $('sApply').addEventListener('click',()=>{const inc=num($('sInc').value),vals=['sP0','sP1','sP2'].map(i=>num($(i).value)),wk=$('sWeek').value.trim()?num($('sWeek').value):0,big=num($('sBig').value);
   if(isNaN(inc)||inc<0){$('sMsg').textContent='Le entrate devono essere un numero, per esempio 1.100.';$('sMsg').className='msg err';return}
   if(isNaN(wk)||wk<0){$('sMsg').textContent='La quota settimanale deve essere un numero oppure vuota.';$('sMsg').className='msg err';return}
@@ -544,6 +571,7 @@ function renderCats(){
     <input class="num" data-cl="${esc(c.k)}" value="${esc(c.l)}" maxlength="30" aria-label="Nome categoria">
     <select class="num" data-cg="${esc(c.k)}" style="grid-column:1/-1" aria-label="Gruppo di ${esc(c.l)}">${GROUPS.map(g=>`<option value="${g.k}"${c.g===g.k?' selected':''}>Gruppo: ${g.l}</option>`).join('')}</select>
     <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-cq="${esc(c.k)}" ${c.q?'checked':''} style="width:1.25rem;height:1.25rem"> Nella quota settimanale</label>
+    <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem;grid-column:1/-1"><input type="checkbox" data-cp="${esc(c.k)}" ${c.p?'checked':''} style="width:1.25rem;height:1.25rem"> ★ Principale (sempre in cima quando aggiungi una spesa)</label>
     <button class="btn" style="margin:0;justify-self:end;color:var(--red);border-color:var(--red)" data-cdel="${esc(c.k)}">Elimina${n[c.k]?' ('+n[c.k]+')':''}</button>
     ${delCat===c.k?`<div style="grid-column:1/-1;background:var(--red2);border-radius:.75rem;padding:.75rem"><b>${(n[c.k]||0)===1?'C\'è 1 spesa':'Ci sono '+(n[c.k]||0)+' spese'} in "${esc(c.l)}".</b><label class="field" for="cMove">Spostale nella categoria</label><select class="num" id="cMove">${S.cats.filter(x=>x.k!==c.k).map(x=>`<option value="${esc(x.k)}">${esc(x.i)} ${esc(x.l)}</option>`).join('')}</select><button class="btn pri" data-cconf="${esc(c.k)}" ${S.cats.length<2?'disabled':''}>Sposta ed elimina</button><button class="btn" data-ccanc="1">Annulla</button>${S.cats.length<2?'<p class="small">Crea prima un\'altra categoria in cui spostarle.</p>':''}</div>`:''}
    </div>`).join('')+
@@ -556,9 +584,9 @@ function renderCats(){
 function cmsg(t,c){const e=$('cMsg');if(e){e.textContent=t;e.className='msg '+(c||'')}}
 function snapCats(){const o={cats:structuredClone(S.cats),M:structuredClone(M),rec:structuredClone(S.rec)};return()=>{S.cats=o.cats;M=o.M;S.rec=o.rec;renderSet()}}
 function nameTaken(l,k){return S.cats.some(c=>c.k!==k&&c.l.trim().toLowerCase()===l.trim().toLowerCase())}
-$('catForm').addEventListener('change',e=>{const t=e.target,k=t.dataset.cg||t.dataset.cq||t.dataset.cl||t.dataset.ci;if(!k)return;const c=S.cats.find(x=>x.k===k);if(!c)return;
+$('catForm').addEventListener('change',e=>{const t=e.target,k=t.dataset.cg||t.dataset.cq||t.dataset.cl||t.dataset.ci||t.dataset.cp;if(!k)return;const c=S.cats.find(x=>x.k===k);if(!c)return;
   if(t.dataset.cl!==undefined){const l=t.value.trim();if(!l){t.value=c.l;cmsg('Il nome non può essere vuoto.','err');return}if(nameTaken(l,k)){t.value=c.l;cmsg(`Esiste già una categoria "${l}".`,'err');return}}
-  const u=snapCats();if(t.dataset.cg)c.g=t.value;else if(t.dataset.cq)c.q=t.checked?1:0;else if(t.dataset.cl!==undefined)c.l=t.value.trim();else c.i=t.value.trim().slice(0,4)||'•';
+  const u=snapCats();if(t.dataset.cg)c.g=t.value;else if(t.dataset.cp)c.p=t.checked?1:0;else if(t.dataset.cq)c.q=t.checked?1:0;else if(t.dataset.cl!==undefined)c.l=t.value.trim();else c.i=t.value.trim().slice(0,4)||'•';
   persist();undo=u;render();toast(`Categoria aggiornata: ${c.l}${t.dataset.cg?' → '+GM[c.g].l:''}`,true)});
 $('catForm').addEventListener('click',e=>{const t=e.target;
   if(t.id==='catEx'){const u=snapCats();for(const[l,i,g,q]of EXAMPLES)if(!nameTaken(l))S.cats.push({k:newKey(l),l,i,g,q:q||0});persist();undo=u;renderSet();render();toast('Aggiunte le categorie di esempio: modificale come vuoi',true);return}
@@ -570,8 +598,6 @@ $('catForm').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.cconf){const k=t.dataset.cconf,to=$('cMove').value;if(!to)return;const u=snapCats(),c=cat0(k);let n=0;
     for(const m of Object.values(M))for(const it of m.items)if(it.c===k){it.c=to;n++}for(const r of S.rec)if(r.c===k)r.c=to;S.cats=S.cats.filter(x=>x.k!==k);delCat=null;
     persist();undo=u;renderSet();render();toast(`Eliminata "${c.l}": ${n} ${n===1?'spesa spostata':'spese spostate'} in ${cat0(to).l}`,true)}});
-$('pacForm').addEventListener('change',e=>{const t=e.target,v=num(t.value);if(isNaN(v)||v<0){t.classList.add('bad');return}t.classList.remove('bad');const old={pac:S.pac,rate:S.rate,age:S.age};
-  if(t.dataset.p==='rate')S.rate=v/100;else S[t.dataset.p]=v;persist();undo=()=>Object.assign(S,old);render();toast('Proiezione aggiornata',true)});
 $('rAdd').addEventListener('click',()=>{const r=calc($('rAmt').value),d=parseInt($('rDay').value,10),msg=$('rMsg');
   if(r.err||!(r.v>0)){msg.textContent='Scrivi un importo maggiore di zero, per esempio 63,10.';msg.className='msg err';return}
   if(!(d>=1&&d<=31)){msg.textContent='Il giorno deve essere un numero da 1 a 31.';msg.className='msg err';return}
@@ -630,7 +656,7 @@ function route(){const v=VIEWS[location.hash.slice(1)]||'home';for(const s of do
   if(v==='set')renderSet();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='8';$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='9';$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
@@ -649,6 +675,14 @@ $('chkUpd').addEventListener('click',async()=>{
   if(w){if(w.state==='installed'){applyUpdate(w);return}
     w.addEventListener('statechange',()=>{if(w.state==='installed')applyUpdate(w)});umsg('Scarico la nuova versione…');return}
   umsg(`Hai già l'ultima versione pubblicata (v${APP_VERSION}). Se su GitHub hai appena caricato i file, aspetta 1-2 minuti e riprova, oppure usa "Ricarica forzata".`,'ok');$('hardUpd').hidden=false});
+// reset totale con conferma esplicita
+$('resetAll').addEventListener('click',async()=>{
+  const a=summary(M);
+  const ok=await ask({title:'Sei sicuro?',danger:true,ok:'Sì, cancella tutto',extra:{label:'⬇ Prima salva un backup',run:()=>{backup();toast('Backup scaricato',false)}},
+    body:`<p><b>Tutti i dati caricati verranno persi</b>: ${a.n} movimenti, ${S.cats.length} categorie, ricorrenti, saldi, obiettivi e impostazioni.</p><p class="small">Se non hai un backup, non potrai recuperarli dopo aver chiuso l'app.</p>`});
+  if(!ok)return;const old={S:structuredClone(S),M:structuredClone(M)};
+  try{localStorage.removeItem(KEY)}catch(e){}S=structuredClone(DEF);S.pigStart=iso(monday(new Date()));M={};persist();
+  undo=()=>{S=old.S;M=old.M};location.hash='home';render();toast('Tutti i dati sono stati cancellati',true)});
 // ricarica forzata: svuota la copia offline dell'app (non i dati) e riscarica tutto
 $('hardUpd').addEventListener('click',async()=>{
   if(!navigator.onLine){umsg('Serve internet per la ricarica forzata.','err');return}
