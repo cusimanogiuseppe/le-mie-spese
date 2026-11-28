@@ -51,6 +51,8 @@ input[type=checkbox]{flex:none;accent-color:var(--blue)}
 @keyframes sl{from{transform:translateX(-100%)}to{transform:none}}
 @media(min-width:900px){main.wide{max-width:60rem}.slayout{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:1.5rem;align-items:start}
   .snav{display:block;position:sticky;top:4rem;border:1px solid var(--line);border-radius:1rem;padding:.5rem}.smenu-btn{display:none!important}.sscrim{display:none!important}}
+.prow{border-top:1px solid var(--line);padding:.6rem 0}.pl{display:flex;justify-content:space-between;align-items:center;gap:.75rem}.pl .amt{font-size:1.0625rem}.pl span{text-align:right}
+.pact{display:flex;flex-wrap:wrap;gap:.4rem .6rem;align-items:center;justify-content:flex-end;margin-top:.35rem}.pdate{width:auto!important;min-height:2.4rem!important;padding:.15rem .4rem!important;display:inline-block}
 .btn.danger{background:var(--red);border-color:var(--red);color:#fff}
 .tag{font-size:.75rem;font-weight:700;color:var(--blue);background:var(--blue2);border-radius:.5rem;padding:.05rem .4rem;margin-right:.3rem}
 .rst{font-size:.8125rem;font-weight:600}.rst.ok{color:var(--ok)}.rst.warn{color:var(--warn)}.rst.mut{color:var(--mut)}
@@ -179,11 +181,12 @@ input.bad{border-color:var(--red);background:var(--red2)}
   <!-- MESE -->
   <section id="v-mese" hidden aria-labelledby="t-mese">
     <div class="mnav"><button class="iconbtn" id="mPrev" aria-label="Mese precedente">‹</button><h1 id="t-mese" style="margin:0;font-size:1.375rem;text-transform:capitalize"></h1><button class="iconbtn" id="mNext" aria-label="Mese successivo">›</button></div>
+    <div class="card" id="mPlan"></div>
     <div id="mGroups"></div>
     <div class="card">
       <b>Entrate e ripartizione di questo mese</b>
       <p class="small" style="margin:.25rem 0 0" id="mSplitNote"></p>
-      <label class="field" for="mInc">Entrate del mese (€)</label><input class="num" id="mInc" inputmode="decimal">
+      <label class="field" for="mInc" id="mIncL">Entrate del mese (€)</label><input class="num" id="mInc" inputmode="decimal">
       <div class="grid3">
         <div><label class="field" for="mP0">Necessità %</label><input class="num" id="mP0" inputmode="numeric"></div>
         <div><label class="field" for="mP1">Desideri %</label><input class="num" id="mP1" inputmode="numeric"></div>
@@ -194,7 +197,7 @@ input.bad{border-color:var(--red);background:var(--red2)}
     </div>
     <div class="card" id="mClose"></div>
     <h2>Entrate extra del mese</h2>
-    <div class="card"><p class="small" style="margin-top:0">Tredicesima, bonus, rimborsi. Scegli dove vanno: nelle spese del mese o direttamente in un conto o fondo.</p>
+    <div class="card"><p class="small" style="margin-top:0" id="xHelp">Tredicesima, bonus, rimborsi. Scegli dove vanno: nelle spese del mese o direttamente in un conto o fondo.</p>
       <ul class="list" id="mExtraList"></ul>
       <div class="grid2" style="margin-top:.4rem"><div><label class="field" for="xL">Descrizione</label><input type="text" id="xL" maxlength="40" placeholder="es. Tredicesima"></div>
         <div><label class="field" for="xA">Importo (€)</label><input class="num" id="xA" inputmode="decimal"></div>
@@ -224,7 +227,7 @@ input.bad{border-color:var(--red);background:var(--red2)}
         <div><label class="field" for="gAge">Entro i … anni</label><input class="num" id="gAge" inputmode="numeric" placeholder="es. 30"></div>
         <div><label class="field" for="gDate">oppure entro il mese</label><input class="num" type="month" id="gDate"></div>
       </div>
-      <p class="small" id="gAgeNote" style="margin:.4rem 0 0"></p>
+      <p class="small" id="gAgeNote" style="margin:.4rem 0 0"></p><p class="msg" id="gMsg" role="alert"></p>
       <div id="gPlan" class="impact" style="margin-top:.75rem" aria-live="polite"></div></div>
     <h2>Fondi per impegni futuri</h2>
     <div class="card"><p class="small" style="margin-top:0">Somme che metti da parte per spese future: viaggio, assicurazione, regali. Per ognuno vedi quanto versare al mese.</p>
@@ -256,7 +259,13 @@ input.bad{border-color:var(--red);background:var(--red2)}
       <div class="sset" data-s="budget">
     <h2 class="sset-t">Entrate e budget</h2>
     <div class="card">
-      <label class="field" for="sInc">Entrate mensili (stipendio netto, €)</label><input class="num" id="sInc" inputmode="decimal">
+      <fieldset style="border:1px solid var(--line);border-radius:.875rem;padding:.6rem .9rem;margin:.25rem 0 .5rem"><legend style="font-weight:700;padding:0 .3rem">Che tipo di lavoro fai?</legend>
+        <label class="opt"><input type="radio" name="work" value="dip" id="wDip"> <span><b>Lavoratore dipendente</b><br><span class="small">Ricevi uno stipendio netto ogni mese</span></span></label>
+        <label class="opt"><input type="radio" name="work" value="aut" id="wAut"> <span><b>Autonomo / libero professionista</b><br><span class="small">Incassi variabili: metti da parte una quota per tasse e contributi</span></span></label>
+        <div id="taxBox" style="margin:.25rem 0 0 2rem"><label class="field" for="sTax" style="margin-top:.25rem">Da accantonare per tasse e contributi (%)</label><input class="num" id="sTax" inputmode="decimal" style="max-width:8rem" placeholder="es. 30">
+          <p class="small" style="margin:.25rem 0 0">La percentuale giusta dipende dal tuo regime fiscale: chiedila al commercialista. Il budget 50/20/30 si calcola su quello che resta.</p></div>
+      </fieldset>
+      <label class="field" for="sInc" id="sIncL">Entrate mensili (stipendio netto, €)</label><input class="num" id="sInc" inputmode="decimal">
       <div class="grid3">
         <div><label class="field" for="sP0">Necessità %</label><input class="num" id="sP0" inputmode="numeric"></div>
         <div><label class="field" for="sP1">Desideri %</label><input class="num" id="sP1" inputmode="numeric"></div>
@@ -372,7 +381,7 @@ const cat0=k=>S.cats.find(c=>c.k===k)||{k,l:'Senza categoria',i:'•',g:'extra',
 const hasCat=k=>S.cats.some(c=>c.k===k);
 const newKey=l=>(l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'cat')+'-'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
 const SCHEMA=12; // versione del formato dei dati (cambia solo se cambia la struttura)
-const DEF={v:SCHEMA,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:'',goalAge:0,birth:'',mode:'week',accAt:{cc:0,inv:0,liq:0},funds:[],extraPlan:[],lastBackup:0,pin:'',balHist:{}};
+const DEF={v:SCHEMA,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:'',goalAge:0,birth:'',mode:'week',work:'dip',taxPct:0,accAt:{cc:0,inv:0,liq:0},funds:[],extraPlan:[],lastBackup:0,pin:'',balHist:{}};
 const KEY='lemiespese-v1';
 let S=structuredClone(DEF),M={},curM=ym(new Date()),undo=null;
 const $=id=>document.getElementById(id);
@@ -392,7 +401,13 @@ const grpOf=c=>cat0(c).g||'extra';
 const inQuota=c=>!!cat0(c).q;
 // ---------- budget del mese: Spendibile -> Speso -> Residuo (con eccezioni mensili)
 function incomeBase(k){const m=M[k];return m&&m.income!=null?m.income:S.income}
-function income(k){return incomeBase(k)+((M[k]||{}).flows||[]).filter(f=>f.kind==='extra'&&f.dest==='spese').reduce((a,f)=>a+f.a,0)}
+function grossInc(k){return incomeBase(k)+((M[k]||{}).flows||[]).filter(f=>f.kind==='extra'&&f.dest==='spese').reduce((a,f)=>a+f.a,0)}
+const AUT=()=>S.work==='aut';
+function taxOf(k){return AUT()?grossInc(k)*(S.taxPct||0)/100:0}
+function income(k){return grossInc(k)-taxOf(k)} // per gli autonomi: incassi meno la quota da accantonare per tasse e contributi
+// testi che cambiano tra lavoratore dipendente e autonomo / libero professionista
+function W(k){const a=AUT();return{inc:a?'Incassi':'Stipendio',incl:a?'gli incassi':'lo stipendio',plan:a?'Piano delle entrate':'Piano dello stipendio',
+  month:a?'Incassi del mese (€, prima di tasse e contributi)':'Entrate del mese (€)',ex:a?'es. Saldo fattura':'es. Tredicesima',exT:a?'Saldo fattura, rimborso, bonus':'Tredicesima, bonus, rimborsi'}[k]}
 function split(k){const m=M[k];return m&&Array.isArray(m.split)?m.split:S.split}
 function spent(k,g){return(M[k]?M[k].items:[]).filter(x=>grpOf(x.c)===g).reduce((a,x)=>a+x.a,0)}
 function budget(k){const inc=income(k),sp=split(k);return GROUPS.map((g,i)=>{const spend=inc*sp[i]/100,s=spent(k,g.k);return{...g,pct:sp[i],spend,s,left:spend-s,st:state(g.k,spend,s,k)}})}
@@ -578,12 +593,12 @@ function renderMonth(){
   const own=mo.income!=null||Array.isArray(mo.split),sp=split(k);
   $('mSplitNote').textContent=own?'Questo mese ha valori propri (eccezione). Gli altri mesi non cambiano.':`Usa i valori predefiniti: ${S.split.join('/')}.`;
   if(!typing($('mInc').closest('.card'))){$('mInc').value=fmt(incomeBase(k));$('mP0').value=sp[0];$('mP1').value=sp[1];$('mP2').value=sp[2];$('mMsg').textContent='';$('mMsg').className='msg'}
-  $('mReset').hidden=!own;
+  $('mReset').hidden=!own;$('mIncL').textContent=W('month');$('xL').placeholder=W('ex');$('xHelp').textContent=W('exT')+'. Scegli dove vanno: nelle spese del mese o direttamente in un conto o fondo.';
   const mk=[...Array(6)].map((_,i)=>ym(new Date(y,m-6+i,1))),tot=mk.map(k2=>GROUPS.map(g=>spent(k2,g.k))),mx=Math.max(...tot.map(t=>t.reduce((a,b)=>a+b,0)),...mk.map(income),1);
   $('trend').innerHTML='<div class="bars">'+mk.map((k2,i)=>{const s=tot[i].reduce((a,b)=>a+b,0);return `<div class="br${k2===k?' cur':''}"><span>${esc(new Date(+k2.slice(0,4),+k2.slice(5,7)-1,1).toLocaleDateString('it-IT',{month:'short'}))}</span><span class="tr" title="${esc(eur(s))}">${GROUPS.map((g,j)=>`<i style="width:${tot[i][j]/mx*100}%;background:${g.c}"></i>`).join('')}</span><span class="amt">${eur(s)}</span></div>`}).join('')+
     '</div><div class="legend">'+GROUPS.map(g=>`<span style="--c:${g.c}">${g.l}</span>`).join('')+'</div>';
   $('mCats').innerHTML=GROUPS.map(g=>`<div class="small" style="margin-top:.5rem;font-weight:700">${g.l}</div>`+S.cats.filter(c=>c.g===g.k).map(c=>{const s=it.filter(x=>x.c===c.k).reduce((a,x)=>a+x.a,0);if(c.lim>0)return `<div class="cat"><div class="top"><span>${c.i} ${esc(c.l)}</span><span class="amt ${s>c.lim?'neg':''}">${eur(s)} <span class="small">/ ${eur(c.lim)}</span></span></div><div class="meter ${s>c.lim?'over':s>c.lim*.8?'warn':''}"><i style="width:${Math.min(100,s/c.lim*100)}%"></i></div></div>`;return s?`<div class="cat"><div class="top"><span>${c.i} ${esc(c.l)}</span><span class="amt">${eur(s)}</span></div></div>`:''}).join('')||'<div class="cat small">Nessuna spesa</div>').join('');
-  renderExtras(k);renderClose(k);renderList()}
+  renderPlanMonth(k);renderExtras(k);renderClose(k);renderList()}
 function pctCheck(vals,msgEl){if(vals.some(v=>isNaN(v)||v<0||v>100)){msgEl.textContent='Ogni percentuale deve essere un numero tra 0 e 100.';msgEl.className='msg err';return false}
   const t=vals.reduce((a,b)=>a+b,0);if(Math.abs(t-100)>.01){msgEl.textContent=`Le percentuali fanno ${fmt(t)}%. ${t<100?'Aggiungi '+fmt(100-t)+'%':'Togli '+fmt(t-100)+'%'} a un gruppo per salvare.`;msgEl.className='msg err';return false}return true}
 ['mP0','mP1','mP2'].forEach(id=>$(id).addEventListener('input',()=>{const v=['mP0','mP1','mP2'].map(i=>num($(i).value));const t=v.reduce((a,b)=>a+(b||0),0);$('mMsg').textContent=`Totale: ${fmt(t)}%`;$('mMsg').className='msg'+(Math.abs(t-100)>.01?' err':' ok')}));
@@ -629,9 +644,9 @@ function setPig(d,label){const old=S.pigStart;S.pigStart=iso(monday(pd(d)));pers
 $('pgStart').addEventListener('change',e=>{if(e.target.value)setPig(e.target.value,'dal '+pd(e.target.value).toLocaleDateString('it-IT'))});
 $('pgFirst').addEventListener('click',()=>{const ds=all().filter(x=>inQuota(x.c)).map(x=>x.d).sort();if(!ds.length){toast('Nessuna spesa nella quota settimanale da cui partire',false);return}setPig(ds[0],'dalla prima spesa ('+pd(ds[0]).toLocaleDateString('it-IT')+')')});
 $('pgToday').addEventListener('click',()=>setPig(iso(new Date()),'da questa settimana'));
-function renderGoals(){renderPig();renderFunds();renderBalChart();const ae=document.activeElement;if(ae!==$('gDate'))$('gDate').value=S.goalDate||'';if(ae!==$('gPac'))$('gPac').value=fmt(S.pac);if(ae!==$('gBirth'))$('gBirth').value=S.birth||'';if(ae!==$('gAge'))$('gAge').value=S.goalAge||'';if(ae!==$('gRate'))$('gRate').value=fmt(S.rate*100);
+function renderGoals(){if(!typing($('v-obiettivi'))){for(const id of ['gMsg','accMsg'])$(id).textContent='';for(const el of $('v-obiettivi').querySelectorAll('.bad')){el.classList.remove('bad');el.removeAttribute('aria-invalid')}}renderPig();renderFunds();renderBalChart();const ae=document.activeElement;if(ae!==$('gDate'))$('gDate').value=S.goalDate||'';if(ae!==$('gPac'))$('gPac').value=fmt(S.pac);if(ae!==$('gBirth'))$('gBirth').value=S.birth||'';if(ae!==$('gAge'))$('gAge').value=S.goalAge||'';if(ae!==$('gRate'))$('gRate').value=fmt(S.rate*100);
   $('gBirth').max=iso(new Date());const a=ageNow();$('gAge').disabled=!S.birth;
-  $('gAgeNote').textContent=!S.birth?'Inserisci la data di nascita per scegliere la scadenza in base all\'età.':(`Oggi hai ${a} anni.`+(S.goalAge&&S.goalDate?` Compi ${S.goalAge} anni a ${mName(S.goalDate)}.`:''));$('gDate').min=ym(new Date(new Date().getFullYear(),new Date().getMonth()+1,1));
+  $('gAgeNote').textContent=!S.birth?'Inserisci prima la data di nascita: poi in "Entro i … anni" scegli un\'età più alta della tua (per esempio, se hai 18 anni, 25).':(`Oggi hai ${a} anni.`+(S.goalAge&&S.goalDate?` Compi ${S.goalAge} anni a ${mName(S.goalDate)}.`:''));$('gDate').min=ym(new Date(new Date().getFullYear(),new Date().getMonth()+1,1));
   if(!typing($('accForm'))&&!typing($('gGoal').parentElement)){$('accForm').innerHTML=ACC.map(([k,l])=>`<div><label class="field" for="a-${k}">${l} (€)</label><input class="num" id="a-${k}" data-a="${k}" inputmode="decimal" value="${esc(fmt(bal(k)))}" aria-describedby="ah-${k}"><span class="small" id="ah-${k}">${esc(balHint(k))}</span>
     <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-ai="${k}" ${S.accIn[k]?'checked':''} style="width:1.25rem;height:1.25rem"> Conta nell'obiettivo di risparmio</label></div>`).join('');$('gGoal').value=fmt(S.goal)}
   const inc=ACC.filter(([k])=>S.accIn[k]),have=inc.reduce((a,[k])=>a+bal(k),0),p=S.goal?have/S.goal:0;
@@ -643,14 +658,14 @@ function renderGoals(){renderPig();renderFunds();renderBalChart();const ae=docum
   $('pTab').innerHTML=ages.length?ages.map(a=>{const n=mm(a);return `<div class="row"><span>A ${a} anni<br><span class="small">${n} versamenti</span></span><span class="amt">${eur(fvm(n))}<br><span class="small">versati ${eur(bal('inv')+S.pac*n)}</span></span></div>`}).join(''):'<div class="small">Nessuna età futura da mostrare.</div>';
   $('pNote').textContent=`Conta solo il saldo Investimenti (PAC) di ${eur(bal('inv'))}: conto corrente e fondo liquidità non producono interessi e sono esclusi. Ipotesi: versi ${eur(S.pac)} a fine di ogni mese, da ${mName(ym(new Date(new Date().getFullYear(),new Date().getMonth()+1,1)))}. Rendimento ${fmt(r*100)}% annuo composto ogni mese (${fmt(Math.round(mr*1e6)/1e4)}% al mese). Stima non garantita, prima di tasse e costi, senza inflazione.`}
 $('v-obiettivi').addEventListener('change',e=>{const t=e.target,v=num(t.value);
-  if(['gPac','gRate'].includes(t.id)){if(isNaN(v)||v<0||(t.id==='gRate'&&v>30)){t.classList.add('bad');$('accMsg').textContent=t.id==='gRate'?'Il rendimento deve essere tra 0 e 30%.':'Scrivi un importo, per esempio 356.';$('accMsg').className='msg err';return}
+  if(['gPac','gRate'].includes(t.id)){if(isNaN(v)||v<0||(t.id==='gRate'&&v>30)){t.classList.add('bad');$('gMsg').textContent=t.id==='gRate'?'Il rendimento deve essere tra 0 e 30%.':'Scrivi un importo, per esempio 356.';$('gMsg').className='msg err';return}
     t.classList.remove('bad');const old={pac:S.pac,rate:S.rate};if(t.id==='gPac')S.pac=v;else S.rate=v/100;persist();undo=()=>Object.assign(S,old);t.blur();render();toast(t.id==='gPac'?`Versamento PAC: ${eur(v)} al mese`:`Rendimento: ${fmt(v)}% annuo`,true);return}
   if(t.id==='gBirth'){const old={birth:S.birth,goalDate:S.goalDate};S.birth=t.value||'';if(S.birth&&S.goalAge)S.goalDate=monthAtAge(S.goalAge);persist();undo=()=>Object.assign(S,old);t.blur();render();toast('Data di nascita salvata',true);return}
-  if(t.id==='gAge'){const a=parseInt(t.value,10),now=ageNow();if(!S.birth)return;if(!(a>now&&a<=100)){t.classList.add('bad');$('accMsg').textContent=`Scegli un'età maggiore di ${now}.`;$('accMsg').className='msg err';return}
+  if(t.id==='gAge'){const a=parseInt(t.value,10),now=ageNow();if(!S.birth)return;if(!(a>now&&a<=100)){t.classList.add('bad');$('gMsg').textContent=isNaN(a)?'Scrivi un\'età, per esempio '+(now+1)+'.':`Hai ${now} anni: scegli un'età futura, da ${now+1} a 100.`;$('gMsg').className='msg err';return}
     t.classList.remove('bad');$('accMsg').textContent='';const old={goalAge:S.goalAge,goalDate:S.goalDate};S.goalAge=a;S.goalDate=monthAtAge(a);persist();undo=()=>Object.assign(S,old);t.blur();render();const p=goalPlan();toast(p.n?`Entro i ${a} anni: ${eur(p.month)} al mese`:`Obiettivo entro i ${a} anni`,true);return}
   if(t.id==='gDate'){const old=S.goalDate;S.goalAge=0;S.goalDate=t.value||'';persist();undo=()=>{S.goalDate=old};t.blur();render();const p=goalPlan();toast(p.n?`Per l'obiettivo: ${eur(p.month)} al mese`:'Data dell\'obiettivo aggiornata',true);return}
   if(t.dataset.ai){const k=t.dataset.ai,old=S.accIn[k];S.accIn[k]=t.checked?1:0;persist();undo=()=>{S.accIn[k]=old};renderGoals();
-    toast(`${ACC.find(a=>a[0]===k)[1]}: ${t.checked?'conta':'non conta più'} nell'obiettivo`,true);return}if(t.dataset.a||t.id==='gGoal'){if(isNaN(v)||v<0){t.classList.add('bad');$('accMsg').textContent='Scrivi un numero, per esempio 5.821,38.';$('accMsg').className='msg err';return}
+    toast(`${ACC.find(a=>a[0]===k)[1]}: ${t.checked?'conta':'non conta più'} nell'obiettivo`,true);return}if(t.dataset.a||t.id==='gGoal'){if(isNaN(v)||v<0){t.classList.add('bad');$(t.id==='gGoal'?'gMsg':'accMsg').textContent='Scrivi un numero, per esempio 5.821,38.';$('accMsg').className='msg err';return}
   t.classList.remove('bad');const old=structuredClone({acc:S.acc,accAt:S.accAt,goal:S.goal});if(t.dataset.a){S.acc[t.dataset.a]=v;S.accAt[t.dataset.a]=Date.now()}else S.goal=v;persist();undo=()=>{S.acc=old.acc;S.accAt=old.accAt;S.goal=old.goal};$('accMsg').textContent='';t.blur();renderGoals();toast('Saldo aggiornato',true)}});
 // ---------- impostazioni
 function recStatus(r){const now=new Date(),k=ym(now),mo=M[k]||{items:[],rg:[]},it=(mo.items||[]).find(x=>x.r===r.id);
@@ -661,30 +676,33 @@ function recStatus(r){const now=new Date(),k=ym(now),mo=M[k]||{items:[],rg:[]},i
   if((mo.rg||[]).includes(r.id))return `<span class="rst warn">Saltata questo mese</span> <button class="txtbtn" style="min-height:2.75rem" data-rres="${esc(r.id)}">Ripristina</button>`;
   return `<span class="rst mut">In attesa: giorno ${dd}${dd<r.day?' (ultimo del mese)':''}</span>`}
 function renderSet(){
-  $('sInc').value=fmt(S.income);['sP0','sP1','sP2'].forEach((id,i)=>$(id).value=S.split[i]);$('sWeek').value=S.week?fmt(S.week):'';$('qAuto').checked=!S.week;$('qFixed').checked=!!S.week;$('sBig').value=fmt(S.big);$('sMode').value=S.mode||'week';qPreview();$('sMsg').textContent='';
+  $('sInc').value=fmt(S.income);$('wDip').checked=!AUT();$('wAut').checked=AUT();$('sTax').value=S.taxPct?fmt(S.taxPct):'';workUI();['sP0','sP1','sP2'].forEach((id,i)=>$(id).value=S.split[i]);$('sWeek').value=S.week?fmt(S.week):'';$('qAuto').checked=!S.week;$('qFixed').checked=!!S.week;$('sBig').value=fmt(S.big);$('sMode').value=S.mode||'week';qPreview();$('sMsg').textContent='';
   renderCats();
   $('rCat').innerHTML=S.cats.length?S.cats.map(c=>`<option value="${esc(c.k)}">${esc(c.i)} ${esc(c.l)}</option>`).join(''):'<option value="">Crea prima una categoria</option>';
   $('recList').innerHTML=S.rec.length?S.rec.map(r=>`<li class="item" style="cursor:default"><span class="ico" aria-hidden="true">${esc(cat0(r.c).i)}</span><span class="t">${esc(cat0(r.c).l)}<small>ogni mese, giorno ${r.day}<br>${recStatus(r)}</small></span><span class="amt">${eur(r.a)}</span><button class="iconbtn" style="border:0" data-rdel="${esc(r.id)}" aria-label="Elimina ricorrente ${esc(cat0(r.c).l)}">×</button></li>`).join(''):'<li class="empty" style="padding:.5rem">Nessuna spesa ricorrente.</li>';
   renderExtraPlan();renderPin();renderHist();
   renderInstall()}
+function workUI(){const a=$('wAut').checked;$('taxBox').style.display=a?'':'none';$('sIncL').textContent=a?'Incassi medi mensili (€, prima di tasse e contributi)':'Entrate mensili (stipendio netto, €)'}
+['wDip','wAut'].forEach(id=>$(id).addEventListener('change',()=>{workUI();qPreview()}));
 // anteprima immediata: settimana, mese e coerenza con la soglia di conferma
 function qCatsText(){const q=S.cats.filter(c=>c.q);const el=$('qCats');
   if(!q.length){el.innerHTML='Nessuna categoria conta ancora nella quota. Scegli quali in <a href="#impostazioni" id="toCatsQ">Categorie</a> con la spunta "Nella quota settimanale".';return}
   el.innerHTML='Quanto vuoi poter spendere ogni settimana per: '+q.map(c=>`<b>${esc(c.i)} ${esc(c.l)}</b>`).join(', ')+'? <span>Puoi cambiare l\'elenco in <a href="#impostazioni" id="toCatsQ">Categorie</a>.</span>'}
-function qPreview(){qCatsText();const inc=num($('sInc').value)||0,dp=num($('sP1').value)||0,fixed=$('qFixed').checked,w=fixed?(num($('sWeek').value)||0):inc*dp/100*12/52,big=num($('sBig').value)||0;
+function qPreview(){qCatsText();const g=num($('sInc').value)||0,inc=$('wAut')&&$('wAut').checked?g*(1-(num($('sTax').value)||0)/100):g,dp=num($('sP1').value)||0,fixed=$('qFixed').checked,w=fixed?(num($('sWeek').value)||0):inc*dp/100*12/52,big=num($('sBig').value)||0;
   const mon=inc*dp/100;$('qAutoTxt').textContent=`${fmt(inc)} € × ${fmt(dp)}% = ${eur(mon)} al mese → ${eur(mon*12/52)} a settimana`;
   $('qFixedBox').style.opacity=fixed?1:.45;$('sWeek').disabled=!fixed;
   $('qPreview').innerHTML=w>0?`👉 Potrai spendere <b>${esc(eur(w))} a settimana</b>, cioè circa <b>${esc(eur(w*52/12))} al mese</b>.`:(fixed?'Scrivi quanto vuoi spendere a settimana.':'Inserisci le entrate e la % Desideri per il calcolo.');
   const h=$('bigHint');if(big>0&&w>0&&big<w){h.innerHTML=`⚠ La soglia (${esc(eur(big))}) è più bassa della quota settimanale (${esc(eur(w))}): ti verrà chiesta conferma anche per spese normali, come la quota stessa.`;h.className='small warn-t'}else{h.textContent='Evita errori di battitura, ad esempio 120 invece di 12.';h.className='small'}}
-['sInc','sP1','sWeek','sBig'].forEach(id=>$(id).addEventListener('input',qPreview));
+['sInc','sP1','sWeek','sBig','sTax'].forEach(id=>$(id).addEventListener('input',qPreview));
 ['qAuto','qFixed'].forEach(id=>$(id).addEventListener('change',()=>{if($('qFixed').checked&&!$('sWeek').value)$('sWeek').focus();qPreview()}));
 $('sMode').addEventListener('change',e=>{const old=S.mode;S.mode=e.target.value;persist();undo=()=>{S.mode=old};render();toast(S.mode==='month'?'Residuo e salvadanaio: per mese':'Residuo e salvadanaio: per settimana',true)});
 $('sApply').addEventListener('click',()=>{const inc=num($('sInc').value),vals=['sP0','sP1','sP2'].map(i=>num($(i).value)),wk=$('qFixed').checked?num($('sWeek').value):0,big=num($('sBig').value);
   if(isNaN(inc)||inc<0){$('sMsg').textContent='Le entrate devono essere un numero, per esempio 1.100.';$('sMsg').className='msg err';return}
   if(isNaN(wk)||wk<0||($('qFixed').checked&&!(wk>0))){$('sMsg').textContent='Scrivi quanto vuoi spendere a settimana, per esempio 120, oppure scegli "Calcolalo tu".';$('sMsg').className='msg err';return}
   if(isNaN(big)||big<=0){$('sMsg').textContent='La soglia di conferma deve essere maggiore di zero.';$('sMsg').className='msg err';return}
-  if(!pctCheck(vals,$('sMsg')))return;const old=structuredClone({income:S.income,split:S.split,week:S.week,big:S.big});
-  Object.assign(S,{income:inc,split:vals,week:wk,big});persist();undo=()=>Object.assign(S,old);render();renderSet();$('sMsg').textContent='Impostazioni salvate.';$('sMsg').className='msg ok';toast('Impostazioni salvate',true)});
+  if(!pctCheck(vals,$('sMsg')))return;const old=structuredClone({income:S.income,split:S.split,week:S.week,big:S.big,work:S.work,taxPct:S.taxPct});
+  const aut=$('wAut').checked,tx=$('sTax').value.trim()?num($('sTax').value):0;if(aut&&(isNaN(tx)||tx<0||tx>90)){fieldErr($('sTax'),$('sMsg'),'La percentuale per tasse e contributi deve essere tra 0 e 90.');return}
+  Object.assign(S,{income:inc,split:vals,week:wk,big,work:aut?'aut':'dip',taxPct:aut?tx:0});persist();undo=()=>Object.assign(S,old);render();renderSet();$('sMsg').textContent='Impostazioni salvate.';$('sMsg').className='msg ok';toast('Impostazioni salvate',true)});
 ['sP0','sP1','sP2'].forEach(id=>$(id).addEventListener('input',()=>{const t=['sP0','sP1','sP2'].reduce((a,i)=>a+(num($(i).value)||0),0);$('sMsg').textContent=`Totale: ${fmt(t)}%`;$('sMsg').className='msg'+(Math.abs(t-100)>.01?' err':' ok')}));
 // ---------- gestione categorie: aggiungi, rinomina, icona, gruppo, quota, elimina
 let delCat=null;
@@ -817,7 +835,7 @@ function renderExtras(k){const fl=((M[k]||{}).flows||[]).filter(f=>f.kind==='ext
   $('mExtraList').innerHTML=fl.length?fl.map(f=>`<li class="item" style="cursor:default"><span class="ico" aria-hidden="true">💶</span><span class="t">${esc(f.l)}<small>→ ${esc(accName(f.dest))}${f.p?' · ricorrente':''}</small></span><span class="amt pos">+${eur(f.a)}</span><button class="iconbtn" style="border:0" data-xdel="${esc(f.id)}" aria-label="Elimina entrata ${esc(f.l)}">×</button></li>`).join(''):'<li class="empty" style="padding:.5rem">Nessuna entrata extra in questo mese.</li>';
   const sel=$('xD').value||'spese';$('xD').innerHTML=accOptions(sel,false)}
 $('xAdd').addEventListener('click',()=>{const l=$('xL').value.trim(),r=calc($('xA').value),msg=$('xMsg');
-  if(!l){msg.textContent='Scrivi una descrizione, per esempio Tredicesima.';msg.className='msg err';return}
+  if(!l){msg.textContent=`Scrivi una descrizione, per esempio ${AUT()?'Saldo fattura':'Tredicesima'}.`;msg.className='msg err';return}
   if(r.err||!(r.v>0)){msg.textContent='Scrivi un importo maggiore di zero.';msg.className='msg err';return}
   const k=curM,u=snapMonth(k),mo=month(k);(mo.flows=mo.flows||[]).push({id:nid(),kind:'extra',l,a:r.v,dest:$('xD').value,ct:Date.now()});persist();undo=u;
   $('xL').value='';$('xA').value='';msg.textContent='';render();toast(`Entrata aggiunta: +${eur(r.v)} → ${accName($('xD').value)}`,true)});
@@ -844,22 +862,23 @@ $('fQ').addEventListener('input',renderList);$('fC').addEventListener('change',r
 // --- avvisi in Home: mese da chiudere, backup, limiti di categoria
 function renderAlerts(){const now=new Date(),cur=ym(now),prev=ym(new Date(now.getFullYear(),now.getMonth()-1,1)),h=[];
   const pm=M[prev];if(pm&&pm.items&&pm.items.length&&!pm.closed)h.push(`<div class="alert info"><span>📅 ${esc(mName(prev))} non è ancora chiuso</span><button class="btn" data-goclose="${prev}">Chiudi</button></div>`);
+  {const P=planOf(cur),i=P.ws.findIndex((w,j)=>iso(w)<=iso(now)&&(j===P.ws.length-1||iso(P.ws[j+1])>iso(now)));if(S.income&&i>=0&&!P.tx['w'+(i+1)])h.push(`<div class="alert info"><span>👛 Quota ${ORD[i]} settimana: ${esc(eur(P.q))} da trasferire</span><button class="btn" data-wdo="w${i+1}">Fatto</button></div>`)}
   const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
   if(all().length&&(days===null||days>=30))h.push(`<div class="alert"><span>💾 Ultimo backup: ${days===null?'mai':days+' giorni fa'}</span><button class="btn" id="bkNow">Backup ora</button></div>`);
   for(const c of S.cats)if(c.lim>0){const s=catSpent(cur,c.k);if(s>=c.lim*.8)h.push(`<div class="alert"${s>c.lim?' style="background:var(--red2);color:var(--red)"':''}><span>${s>c.lim?'⛔':'⚠'} ${esc(c.i)} ${esc(c.l)}: ${esc(eur(s))} di ${esc(eur(c.lim))} questo mese</span></div>`)}
   $('hAlerts').innerHTML=h.join('')}
-$('hAlerts').addEventListener('click',e=>{const g=e.target.closest('[data-goclose]');if(g){curM=g.dataset.goclose;location.hash='mese';setTimeout(()=>closeMonth(curM),50);return}
+$('hAlerts').addEventListener('click',e=>{const w=e.target.closest('[data-wdo]');if(w){planDo(ym(new Date()),w.dataset.wdo);return}const g=e.target.closest('[data-goclose]');if(g){curM=g.dataset.goclose;location.hash='mese';setTimeout(()=>closeMonth(curM),50);return}
   if(e.target.id==='bkNow'){backup();render();toast('Backup scaricato. Conservalo in un posto privato.',false)}});
 // --- fondi per impegni futuri
 let fAct=null,fEdit=null;
-function fundNeed(f){const b=fundBal(f),left=Math.max(0,f.target-b),cur=ym(new Date());if(!left)return{left:0,done:true};if(!f.due)return{left};if(f.due<=cur)return{left,late:true};const n=monthsUntil(f.due);return{left,n,month:left/n}}
+function fundNeed(f){if(!f.target)return{free:true};const b=fundBal(f),left=Math.max(0,f.target-b),cur=ym(new Date());if(!left)return{left:0,done:true};if(!f.due)return{left};if(f.due<=cur)return{left,late:true};const n=monthsUntil(f.due);return{left,n,month:left/n}}
 function renderFunds(){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#fundList'))return;
   const tot=S.funds.reduce((a,f)=>a+fundBal(f),0),need=S.funds.reduce((a,f)=>a+(fundNeed(f).month||0),0),liq=bal('liq');
   $('fundSum').innerHTML=S.funds.length?`<div class="row" style="border:0"><span>Accantonato nei fondi</span><b class="amt">${eur(tot)}</b></div><div class="row" style="border:0;padding-top:0"><span>Da versare al mese</span><b class="amt">${eur(need)}</b></div>${liq>0||tot>0?`<p class="small" style="margin:0">Saldo fondo liquidità: ${esc(eur(liq))}${liq>=tot?` · non assegnato ai fondi: ${esc(eur(liq-tot))}`:` · ⚠ i fondi superano il saldo di ${esc(eur(tot-liq))}`}</p>`:''}`:'<p class="small">Nessun fondo. Creane uno qui sotto.</p>';
   $('fundList').innerHTML=S.funds.map(f=>{const b=fundBal(f),p=f.target>0?Math.min(100,b/f.target*100):0,nd=fundNeed(f);
-    return `<div class="fund"><div class="hd"><b>${esc(f.i)} ${esc(f.l)}</b><span class="amt">${eur(b)} <span class="small">/ ${eur(f.target)}</span></span></div>
+    return `<div class="fund"><div class="hd"><b>${esc(f.i)} ${esc(f.l)}</b><span class="amt">${eur(b)}${f.target?` <span class="small">/ ${eur(f.target)}</span>`:''}</span></div>
     <div class="meter ${nd.late?'over':''}"><i style="width:${p}%"></i></div>
-    <div class="small">${nd.done?'✓ Obiettivo raggiunto':nd.late?`Scadenza ${esc(mName(f.due))} passata: mancano ${esc(eur(nd.left))}`:nd.n?`Entro ${esc(mName(f.due))}: versa <b>${esc(eur(nd.month))} al mese</b> per ${nd.n} ${nd.n===1?'mese':'mesi'}`:`Mancano ${esc(eur(nd.left))} · nessuna scadenza`}</div>
+    <div class="small">${nd.free?'Fondo senza obiettivo: raccoglie quello che accantoni':nd.done?'✓ Obiettivo raggiunto':nd.late?`Scadenza ${esc(mName(f.due))} passata: mancano ${esc(eur(nd.left))}`:nd.n?`Entro ${esc(mName(f.due))}: versa <b>${esc(eur(nd.month))} al mese</b> per ${nd.n} ${nd.n===1?'mese':'mesi'}`:`Mancano ${esc(eur(nd.left))} · nessuna scadenza`}</div>
     <div><button class="btn" data-fdep="${esc(f.id)}">+ Versa</button><button class="btn" data-fuse="${esc(f.id)}">− Usa</button><button class="btn" data-fedit="${esc(f.id)}">Modifica</button><button class="btn" style="color:var(--red);border-color:var(--red)" data-fdel="${esc(f.id)}">Elimina</button></div>
     ${fAct&&fAct.id===f.id?`<div class="inl"><input class="num" id="faA" inputmode="decimal" placeholder="${fAct.t==='dep'?'Importo da versare':'Importo usato'}" aria-label="Importo"><button class="btn pri" data-fok="${esc(f.id)}">${fAct.t==='dep'?'Versa':'Usa'}</button><button class="btn" data-fx="1">Annulla</button></div>`:''}
     ${fEdit===f.id?`<div class="grid2"><div><label class="field" for="feL">Nome</label><input type="text" id="feL" maxlength="30" value="${esc(f.l)}"></div><div><label class="field" for="feT">Obiettivo (€)</label><input class="num" id="feT" inputmode="decimal" value="${esc(fmt(f.target))}"></div><div><label class="field" for="feD">Entro il mese</label><input class="num" type="month" id="feD" value="${esc(f.due||'')}"></div></div><button class="btn pri" data-fsave="${esc(f.id)}">Salva</button><button class="btn" data-fx="1">Annulla</button>`:''}</div>`}).join('');
@@ -890,10 +909,10 @@ function renderBalChart(){const ks=Object.keys(S.balHist||{}).filter(k=>k<=ym(ne
   $('balChart').innerHTML='<div class="bars">'+ks.map((k,i)=>`<div class="br"><span>${esc(new Date(+k.slice(0,4),+k.slice(5,7)-1,1).toLocaleDateString('it-IT',{month:'short',year:'2-digit'}))}</span><span class="tr" title="${esc(eur(tot[i]))}">${C.map(([c,col])=>`<i style="width:${Math.max(0,S.balHist[k][c]||0)/mx*100}%;background:${col}"></i>`).join('')}</span><span class="amt">${eur(tot[i])}</span></div>`).join('')+
     '</div><div class="legend">'+C.map(([c,col])=>`<span style="--c:${col}">${esc(ACC.find(a=>a[0]===c)[1])}</span>`).join('')+'</div><p class="small" style="margin:.4rem 0 0">Per ogni mese l\'ultimo saldo registrato.</p>'}
 // --- entrate extra ricorrenti (impostazioni)
-function renderExtraPlan(){$('epList').innerHTML=S.extraPlan.length?S.extraPlan.map(e=>`<li class="item" style="cursor:default"><span class="ico" aria-hidden="true">💶</span><span class="t">${esc(e.l)}<small>ogni ${esc(MESI[e.mon-1])} → ${esc(accName(e.dest))}</small></span><span class="amt">${eur(e.a)}</span><button class="iconbtn" style="border:0" data-epdel="${esc(e.id)}" aria-label="Elimina ${esc(e.l)}">×</button></li>`).join(''):'<li class="empty" style="padding:.5rem">Nessuna entrata extra ricorrente.</li>';
+function renderExtraPlan(){$('epL').placeholder=AUT()?'es. Canone cliente fisso':'es. Tredicesima';$('epList').innerHTML=S.extraPlan.length?S.extraPlan.map(e=>`<li class="item" style="cursor:default"><span class="ico" aria-hidden="true">💶</span><span class="t">${esc(e.l)}<small>ogni ${esc(MESI[e.mon-1])} → ${esc(accName(e.dest))}</small></span><span class="amt">${eur(e.a)}</span><button class="iconbtn" style="border:0" data-epdel="${esc(e.id)}" aria-label="Elimina ${esc(e.l)}">×</button></li>`).join(''):'<li class="empty" style="padding:.5rem">Nessuna entrata extra ricorrente.</li>';
   if(!$('epM').options.length)$('epM').innerHTML=MESI.map((m,i)=>`<option value="${i+1}"${i===11?' selected':''}>${m}</option>`).join('');const sel=$('epD').value||'inv';$('epD').innerHTML=accOptions(sel,false)}
 $('epAdd').addEventListener('click',()=>{const l=$('epL').value.trim(),r=calc($('epA').value),msg=$('epMsg');
-  if(!l){msg.textContent='Scrivi una descrizione, per esempio Tredicesima.';msg.className='msg err';return}
+  if(!l){msg.textContent=`Scrivi una descrizione, per esempio ${AUT()?'Saldo fattura':'Tredicesima'}.`;msg.className='msg err';return}
   if(r.err||!(r.v>0)){msg.textContent='Scrivi un importo maggiore di zero.';msg.className='msg err';return}
   const old=structuredClone(S.extraPlan),oldM=structuredClone(M);S.extraPlan.push({id:nid(),l,a:r.v,mon:+$('epM').value,dest:$('epD').value,start:ym(new Date())});const n=applyExtras();persist();
   undo=()=>{S.extraPlan=old;M=oldM};$('epL').value='';$('epA').value='';msg.textContent='';renderSet();render();toast(`${l}: ${eur(r.v)} ogni ${MESI[+$('epM').value-1]}${n?' · aggiunta anche questo mese':''}`,true)});
@@ -939,6 +958,46 @@ $('sMenuBtn').addEventListener('click',()=>$('sNav').classList.contains('open')?
 $('sScrim').addEventListener('click',()=>{closeSNav();$('sMenuBtn').focus()});
 $('sNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b)setSec(b.dataset.sec,true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sNav').classList.contains('open')){closeSNav();$('sMenuBtn').focus()}});
+// ---------- piano dello stipendio del mese (come nel foglio Excel): spese mensili, PAC, fondo, quote settimanali
+function mondays(k){const[y,m]=k.split('-').map(Number),out=[];for(let d=1;d<=new Date(y,m,0).getDate();d++){const x=new Date(y,m-1,d);if(x.getDay()===1)out.push(x)}return out}
+function planOf(k){const mo=month(k);mo.plan=mo.plan||{};const p=mo.plan,ws=mondays(k),q=S.week>0?S.week:quotaFor(ws[0]||pd(k+'-01')),nW=p.nW||ws.length,inc=income(k),
+  pac=p.pac!=null?p.pac:S.pac,spese=q*nW,liq=Math.round((inc-spese-pac)*100)/100;return{p,ws:ws.slice(0,nW),q,nW,inc,pac,spese,liq,tx:p.tx||(p.tx={})}}
+const ORD=['1ª','2ª','3ª','4ª','5ª','6ª'];
+function linkCat(acc){return S.cats.find(c=>c.acc===acc)}
+function txAct(key,t,acc,amount){return t?`<div class="pact"><span class="rst ok">✓ ${acc?'Trasferito':'Fatto'} il</span><input type="date" class="num pdate" data-pdt="${key}" value="${esc(t.d)}" aria-label="Data"><button class="txtbtn" data-pun="${key}">Annulla</button></div>`
+  :`<div class="pact"><button class="btn" style="margin:0" data-pdo="${key}" ${amount>0?'':'disabled'}>${acc?'Segna trasferito':'Segna fatto'}</button></div>`}
+function planTxRow(k,key,label,amount,acc,extra){const t=planOf(k).tx[key];
+  return `<div class="prow"><div class="pl"><b class="amt">${eur(amount)}</b><span>${esc(label)}</span></div>${extra?`<div class="small">${extra}</div>`:''}${txAct(key,t,acc,amount)}</div>`}
+function renderPlanMonth(k){const box=$('mPlan');if(!income(k)){box.innerHTML='<b>'+W('plan')+'</b><p class="small" style="margin:.25rem 0 0">Inserisci le entrate per vedere come dividere lo stipendio.</p>';return}
+  const P=planOf(k),cur=ym(new Date()),today=iso(new Date()),ic=linkCat('inv'),lc=linkCat('liq');
+  const head=`<div class="pl" style="font-size:1.125rem"><b style="text-transform:uppercase;letter-spacing:.03em">${esc(MESI[+k.slice(5,7)-1])}</b><b class="amt">${eur(AUT()?grossInc(k):P.inc)}</b></div><div class="small" style="margin-bottom:.4rem">${W('inc')}${grossInc(k)!==incomeBase(k)?' + entrate extra':''}</div>`+(AUT()&&S.taxPct?planTxRow(k,'tax','Tasse e contributi',taxOf(k),'tax',`${esc(fmt(S.taxPct))}% di ${esc(eur(grossInc(k)))} · va nel fondo "Tasse e contributi" · restano ${esc(eur(P.inc))} da dividere`):'');
+  const speseRow=`<div class="prow"><div class="pl"><b class="amt">${eur(P.spese)}</b><span>Spese mensili</span></div><div class="small">Quota settimanale ${esc(eur(P.q))} × <select class="num pdate" id="pW" aria-label="Numero di settimane">${[4,5,6].map(n=>`<option${n===P.nW?' selected':''}>${n}</option>`).join('')}</select> settimane · restano sul conto corrente</div></div>`;
+  const pacRow=`<div class="prow"><div class="pl"><label for="pPac" style="display:flex;gap:.5rem;align-items:center"><input class="num" id="pPac" inputmode="decimal" value="${esc(fmt(P.pac))}" style="width:7.5rem;min-height:2.5rem;font-weight:700"> €</label><span>PAC / investimenti</span></div><div class="small">${ic?`Registrato nella categoria "${esc(ic.l)}"`:'Va direttamente nel saldo Investimenti'}</div>${txAct('pac',P.tx.pac,'inv',P.pac)}</div>`;
+  const liqRow=planTxRow(k,'liq','Fondo liquidità',P.liq,'liq',`Quello che resta: ${esc(eur(P.inc))} − ${esc(eur(P.spese))} − ${esc(eur(P.pac))}${P.liq<0?` · <b class="warn-t">le voci superano ${W('incl')}</b>`:''}${lc?` · categoria "${esc(lc.l)}"`:''}`);
+  const weeks=P.ws.map((w,i)=>{const end=addDays(w,6),key='w'+(i+1),past=iso(w)<=today;return planTxRow(k,key,`Quota ${ORD[i]} settimana`,P.q,null,`${w.toLocaleDateString('it-IT',{day:'numeric',month:'short'})} – ${end.toLocaleDateString('it-IT',{day:'numeric',month:'short'})}${!P.tx[key]&&past&&k===cur?(iso(addDays(w,7))>today?' · <b class="warn-t">da trasferire</b>':' · non segnata'):''}`)}).join('');
+  const assigned=P.spese+P.pac+Math.max(0,P.liq),ok=Math.abs(P.inc-(P.spese+P.pac+P.liq))<.01;
+  box.innerHTML=`<b>${W('plan')}</b><p class="small" style="margin:.25rem 0 .75rem">Come dividi ${W('incl')} appena ${AUT()?'arrivano':'arriva'}. Segnando un trasferimento, il saldo del conto si aggiorna da solo.</p>${head}
+    ${speseRow}${pacRow}${liqRow}<div class="small" style="margin:.9rem 0 .1rem;font-weight:700">Quote settimanali (dalle spese mensili)</div>${weeks}
+    <p class="small" style="margin:.6rem 0 0">${ok&&P.liq>=0?(AUT()?'✓ Tutti gli incassi sono assegnati.':'✓ Tutto lo stipendio è assegnato.'):`⚠ Assegnati ${esc(eur(assigned))} su ${esc(eur(P.inc))}.`}</p><p class="msg" id="pMsg" role="status"></p>`}
+// segnare un trasferimento: PAC e fondo diventano una spesa nella categoria collegata (o un movimento sul conto), una sola volta
+async function planDo(k,key){const P=planOf(k),mo=month(k),u=snapMonth(k),today=iso(new Date()),d=k===ym(new Date())?today:(k<ym(new Date())?k+'-'+String(new Date(+k.slice(0,4),+k.slice(5,7),0).getDate()).padStart(2,'0'):k+'-01');
+  const amount=key==='pac'?P.pac:key==='liq'?P.liq:key==='tax'?taxOf(k):P.q;let ref=null,made=null;
+  if(key==='tax'){let f=S.funds.find(x=>x.tax);if(!f){f={id:'tax',l:'Tasse e contributi',i:'🧾',target:0,due:'',base:0,at:Date.now()-1,tax:1};S.funds.push(f)}made='plan~'+k+'~tax';(mo.flows=mo.flows||[]).push({id:made,kind:'fund',l:'Tasse '+mName(k),a:taxOf(k),dest:'f:'+f.id,ct:Date.now()})}
+  else if(key==='pac'||key==='liq'){const acc=key==='pac'?'inv':'liq',c=linkCat(acc);
+    if(c){const ex=mo.items.find(x=>x.c===c.k&&Math.abs(x.a-amount)<.005&&!String(x.id).startsWith('plan~'));
+      if(ex&&await ask({title:'Spesa già registrata?',ok:'Sì, è la stessa',cancel:'No, aggiungila',body:`<p>In ${esc(mName(k))} c'è già ${esc(eur(ex.a))} in "${esc(c.l)}" del ${esc(pd(ex.d).toLocaleDateString('it-IT'))}. È lo stesso trasferimento?</p>`}))ref=ex.id;
+      else{made='plan~'+k+'~'+key;mo.items.push({id:made,d,a:amount,c:c.k,n:'Trasferito (piano)',t:Date.now(),ct:Date.now()})}}
+    else{made='plan~'+k+'~'+key;(mo.flows=mo.flows||[]).push({id:made,kind:'move',l:(key==='pac'?'PAC ':'Fondo liquidità ')+mName(k),a:amount,dest:acc,ct:Date.now()})}}
+  P.tx[key]={d,ref,made};persist();undo=u;render();
+  toast(`${key==='tax'?'Tasse e contributi':key==='pac'?'PAC':key==='liq'?'Fondo liquidità':'Quota '+ORD[+key.slice(1)-1]+' settimana'}: ${eur(amount)} ✓${key==='pac'?' · saldo PAC '+eur(bal('inv')):key==='liq'?' · saldo fondo '+eur(bal('liq')):''}`,true)}
+function planUndo(k,key){const P=planOf(k),mo=month(k),u=snapMonth(k),t=P.tx[key];if(!t)return;
+  if(t.made){mo.items=mo.items.filter(x=>x.id!==t.made);mo.flows=(mo.flows||[]).filter(f=>f.id!==t.made)}delete P.tx[key];persist();undo=u;render();toast('Trasferimento tolto dal piano',true)}
+$('mPlan').addEventListener('click',e=>{const a=e.target.closest('[data-pdo]'),b=e.target.closest('[data-pun]');if(a)planDo(curM,a.dataset.pdo);if(b)planUndo(curM,b.dataset.pun)});
+$('mPlan').addEventListener('change',e=>{const t=e.target,k=curM,P=planOf(k),u=snapMonth(k);
+  if(t.dataset.pdt&&t.value){const key=t.dataset.pdt,tx=P.tx[key];if(tx){tx.d=t.value;const mo=month(k);if(tx.made){const it=mo.items.find(x=>x.id===tx.made);if(it)it.d=t.value}persist();undo=u;t.blur();render();toast('Data aggiornata: '+pd(t.value).toLocaleDateString('it-IT'),true)}return}
+  if(t.id==='pW'){P.p.nW=+t.value;persist();undo=u;render();toast(`Spese mensili: ${t.value} settimane`,true)}
+  if(t.id==='pPac'){const v=num(t.value);if(isNaN(v)||v<0){fieldErr(t,$('pMsg'),'Scrivi un importo, per esempio 284.');return}if(P.tx.pac){t.value=fmt(P.pac);$('pMsg').textContent='Hai già segnato il trasferimento: tocca Annulla prima di cambiare l\'importo.';$('pMsg').className='msg err';return}
+    P.p.pac=Math.abs(v-S.pac)<.005?undefined:v;persist();undo=u;t.blur();render();toast(`PAC di ${mName(k)}: ${eur(v)}`,true)}});
 // ---------- navigazione
 const VIEWS={home:'home',mese:'mese',obiettivi:'obiettivi',impostazioni:'set'};
 function route(){if(location.hash==='#add'){history.replaceState(null,'','#home');setTimeout(()=>openSheet(),60)}const v=VIEWS[location.hash.slice(1)]||'home';for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;
@@ -946,7 +1005,7 @@ function route(){if(location.hash==='#add'){history.replaceState(null,'','#home'
   document.querySelector('main').classList.toggle('wide',v==='set');if(v==='set'){renderSet();setSec(curSec)}else closeSNav();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='15' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='18' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
