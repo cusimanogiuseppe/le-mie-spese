@@ -83,6 +83,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .day.today{color:var(--ink);font-weight:700}.day.today b{background:var(--blue)}
 /* gruppi 50/20/30: Spendibile -> Speso -> Residuo */
 .grp{border:1px solid var(--line);border-radius:1rem;padding:.875rem 1rem;margin:.6rem 0}
+.mleft{border:1px solid var(--line);border-radius:1rem;padding:.75rem 1rem;margin:.6rem 0;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap}.mleft .v{font-size:1.5rem;font-weight:800}.mleft .v.neg{color:var(--red)}
+details.inside{margin-top:.5rem;border-top:1px solid var(--line)}details.inside>summary::-webkit-details-marker{display:none}details.inside>summary{list-style:none;cursor:pointer;min-height:2.75rem;display:flex;align-items:center;color:var(--blue);font-weight:600;font-size:.9375rem}
+.crow{display:flex;justify-content:space-between;gap:.5rem;padding:.35rem 0;font-size:.9375rem}.crow .amt{font-weight:700;white-space:nowrap}.inside ul{list-style:none;margin:0 0 .4rem;padding:0}
 .grp .hd{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
 .grp .hd b{font-size:1.0625rem}.grp .pct{color:var(--mut);font-size:.875rem;font-weight:400}
 .flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:end;gap:.25rem;margin-top:.4rem;text-align:center}
@@ -168,6 +171,7 @@ input.bad{border-color:var(--red);background:var(--red2)}
       <div class="mut" id="hSub"></div>
       <div class="days" id="days" aria-hidden="true"></div>
     </div>
+    <div class="mleft" id="hMLeft" role="status" aria-live="polite" hidden></div>
     <div id="hAlerts"></div>
     <details class="help"><summary>ⓘ Cos'è il residuo utilizzabile?</summary><span id="qHelp"></span></details>
     <h2 id="hMonthT">Il tuo mese</h2>
@@ -574,13 +578,22 @@ function row(it,long){const c=cat0(it.c);const d=pd(it.d).toLocaleDateString('it
   return `<li><button class="item" data-e="${esc(it.id)}" aria-label="Modifica: ${esc(c.l)}, ${esc(eur(it.a))}"><span class="ico" aria-hidden="true">${c.i}</span><span class="t">${esc(c.l)}<small>${it.r?'<span class="tag">🔁 Ricorrente</span>':''}${esc(d)}${it.n?' · '+esc(it.n):''}</small></span><span class="amt">${eur(it.a)}</span><span class="chev" aria-hidden="true">›</span></button></li>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)openSheet(b.dataset.e)});
 function planLine(){const p=goalPlan();if(!p.n)return '';return `<p class="small" style="margin:.5rem 0 0">🎯 Per l'obiettivo entro ${esc(p.last)}: <b>${esc(eur(p.month))}/mese</b>${p.rb>0&&p.month>p.rb+.005?` · ${esc(eur(p.month-p.rb))} in più del PAC attuale`:''} · <a href="#obiettivi">dettagli</a></p>`}
+function insideHTML(k,g,tot){const its=(M[k]?M[k].items:[]).filter(x=>grpOf(x.c)===g);
+  const cs=S.cats.filter(c=>c.g===g),by={};for(const x of its)(by[x.c]=by[x.c]||[]).push(x);
+  const keys=[...cs.map(c=>c.k).filter(c=>by[c]),...Object.keys(by).filter(c=>!cs.some(x=>x.k===c))];
+  const head=`<summary>▾ Cosa c'è dentro (${its.length} ${its.length===1?'movimento':'movimenti'})</summary>`;
+  if(!its.length)return `<details class="inside">${head}<p class="small">Nessun movimento in questo gruppo. Categorie del gruppo: ${cs.length?cs.map(c=>esc(c.i+' '+c.l)).join(', '):'nessuna'}.</p></details>`;
+  return `<details class="inside">${head}${keys.map(c=>{const l=by[c].sort((a,b)=>a.d<b.d?-1:1),t=l.reduce((a,x)=>a+x.a,0),ct=cat0(c);
+    return `<div class="crow"><span>${ct.i} <b>${esc(ct.l)}</b> <span class="small">· ${l.length} · ${tot>0?Math.round(t/tot*100):0}%</span></span><span class="amt">${eur(t)}</span></div><ul>${l.map(x=>row(x,true)).join('')}</ul>`}).join('')}
+    <p class="small">Per spostare una categoria in un altro gruppo: Impostazioni → Categorie → Gruppo.</p></details>`}
+function monthOut(k){return(M[k]?M[k].items:[]).reduce((a,x)=>a+x.a,0)}
 function groupsHTML(k){const now=new Date(),cur=ym(now),dim=new Date(+k.slice(0,4),+k.slice(5,7),0).getDate(),pace=k===cur?now.getDate()/dim:null;
   if(!income(k))return '<div class="card small">Inserisci le entrate in Impostazioni per vedere Spendibile, Speso e Residuo.</div>';
   return budget(k).map(b=>{const risp=b.k==='risp',p=b.spend>0?Math.min(100,b.s/b.spend*100):0,mc=risp?(b.st.c==='done'?'':'warn'):b.st.c==='ok'?'':b.st.c;
     return `<div class="grp"><div class="hd"><b>${b.l} <span class="pct">${b.pct}%</span></b></div>
     <div class="flow"><div><div class="v">${eur(b.spend)}</div><div class="l">${risp?'Obiettivo':'Spendibile'}</div></div><div class="op">${risp?'':'−'}</div><div><div class="v">${eur(b.s)}</div><div class="l">${risp?'Versato':'Speso'}</div></div><div class="op">=</div><div class="res"><div class="v ${!risp&&b.left<0?'neg':''}">${eur(risp?Math.max(0,b.spend-b.s):b.left)}</div><div class="l">${risp?'Da versare':'Residuo'}</div></div></div>
     <div class="meter ${mc}" role="progressbar" aria-label="${b.l}: usato ${Math.round(p)}%" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i>${pace!=null&&!risp?`<span class="pace" style="left:${pace*100}%" title="Oggi"></span>`:''}</div>
-    <span class="state ${b.st.c}"><span class="i" aria-hidden="true">${b.st.i}</span>${esc(b.st.t)}</span>${risp&&k===cur?planLine():''}</div>`}).join('')+(pace!=null?'<p class="small">La linea verticale sulla barra indica a che punto del mese sei oggi.</p>':'')}
+    <span class="state ${b.st.c}"><span class="i" aria-hidden="true">${b.st.i}</span>${esc(b.st.t)}</span>${risp&&k===cur?planLine():''}${insideHTML(k,b.k,b.s)}</div>`}).join('')+(pace!=null?'<p class="small">La linea verticale sulla barra indica a che punto del mese sei oggi.</p>':'')}
 // ---------- schermate
 function render(){
   const now=new Date(),cur=ym(now),m0=monday(now),days=[...Array(7)].map((_,i)=>{const d=new Date(m0);d.setDate(d.getDate()+i);return iso(d)}),td=iso(now);
@@ -596,6 +609,8 @@ function render(){
     $('hSub').textContent=`Spesi ${eur(sp)} di ${eur(quotaLimit)}${st==='warn'?' · stai andando più veloce del previsto':''}`;$('hBar').style.width=(quotaLimit>0?Math.min(100,sp/quotaLimit*100):0)+'%'}
   const per=days.map(d=>wv.filter(x=>x.d===d).reduce((a,x)=>a+x.a,0)),mx=Math.max(quotaLimit/7*1.6,...per,1);
   $('days').innerHTML=days.map((d,i)=>`<div class="day${d===td?' today':''}"><b style="height:${Math.round(per[i]/mx*70)}%"></b>${'LMMGVSD'[i]}</div>`).join('');
+  {const inc=income(cur),out=monthOut(cur),ml=inc-out,el=$('hMLeft');el.hidden=!inc;
+   if(inc)el.innerHTML=`<div><div class="small">${ml<0?'Sei sotto nel mese di':'Disponibile nel mese'}</div><div class="v${ml<0?' neg':''}">${eur(Math.abs(ml))}</div></div><div class="small" style="text-align:right">Entrate ${eur(inc)}<br>− uscite ${eur(out)}</div>`}
   $('hMonthT').textContent='Il tuo mese: '+mName(cur);$('hGroups').innerHTML=groupsHTML(cur);
   // salvadanaio: settimane chiuse, quota del mese di ciascuna settimana
   const weeks=pigPeriods(),pt=weeks.reduce((a,w)=>a+w.left,0),lw=weeks[weeks.length-1],U=YY?['anno chiuso','anni chiusi','annuali','Dal prossimo anno']:MM?['mese chiuso','mesi chiusi','mensili','Dal mese prossimo']:['settimana chiusa','settimane chiuse','settimanali','Da lunedì'];$('pig').hidden=!(quotaLimit>0);
@@ -1032,7 +1047,7 @@ function route(){if(location.hash==='#add'){history.replaceState(null,'','#home'
   document.querySelector('main').classList.toggle('wide',v==='set');if(v==='set'){renderSet();setSec(curSec)}else closeSNav();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='23' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='24' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
