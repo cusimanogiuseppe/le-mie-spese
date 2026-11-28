@@ -384,7 +384,8 @@ const GM=Object.fromEntries(GROUPS.map(g=>[g.k,g]));
 // Categorie di esempio, facoltative: l'utente le aggiunge solo se vuole e può cambiarle o eliminarle.
 const EXAMPLES=[['Casa / affitto','🏠','base'],['Bollette','💡','base'],['Spesa alimentare','🛒','base'],['Trasporti','🚌','base'],['Salute','💊','base'],
  ['Ristoranti e bar','🍽','extra',1],['Svago','🎉','extra',1],['Shopping','🛍','extra'],['Viaggi','✈','extra'],['Imprevisti','🧾','extra',1],['Risparmio / investimenti','📈','risp']];
-const ICONS=['🏠','💡','🛒','🚌','🚆','⛽','📱','💊','💈','🍽','🥪','🍻','🎉','🛍','👕','✈','🎁','📚','🚬','🧾','🏦','📈','🐶','🚗','🎮','💼'];
+const ICONS=['🏠','💡','🛒','🚌','🚆','⛽','📱','💊','💈','🍽','🥪','🍻','☕','🎉','🛍','👕','✈','🎁','📚','🚬','🧾','🏦','📈','💰','🐷','🛟','💳','🐶','🚗','🎮','💼','🏋','🎓','👶','🔧','❤','•'];
+const icoOpts=sel=>(ICONS.includes(sel)?ICONS:[sel,...ICONS]).map(i=>`<option${i===sel?' selected':''}>${esc(i)}</option>`).join('');
 const cat0=k=>S.cats.find(c=>c.k===k)||{k,l:'Senza categoria',i:'•',g:'extra',q:0};
 const hasCat=k=>S.cats.some(c=>c.k===k);
 const newKey=l=>(l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'cat')+'-'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
@@ -729,21 +730,24 @@ function renderCats(){
   const n=usage();
   $('catForm').innerHTML=(S.cats.length?'':'<p class="small">Nessuna categoria. Creane una qui sotto oppure parti dagli esempi.</p><button class="btn" id="catEx">Aggiungi categorie di esempio</button>')+
    S.cats.map(c=>`<div class="cat" style="display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:.4rem .6rem;align-items:center">
-    <input class="num" style="text-align:center;padding:.4rem" data-ci="${esc(c.k)}" value="${esc(c.i)}" maxlength="4" aria-label="Icona di ${esc(c.l)}">
+    <select class="num" style="text-align:center;padding:.3rem" data-ci="${esc(c.k)}" aria-label="Icona di ${esc(c.l)}">${icoOpts(c.i||'•')}</select>
     <input class="num" data-cl="${esc(c.k)}" value="${esc(c.l)}" maxlength="30" aria-label="Nome categoria">
     <select class="num" data-cg="${esc(c.k)}" style="grid-column:1/-1" aria-label="Gruppo di ${esc(c.l)}">${GROUPS.map(g=>`<option value="${g.k}"${c.g===g.k?' selected':''}>Gruppo: ${g.l}</option>`).join('')}</select>
-    <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-cq="${esc(c.k)}" ${c.q?'checked':''} style="width:1.25rem;height:1.25rem"> Nella quota di spesa</label>
+    <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem;grid-column:1/-1"><input type="checkbox" data-cq="${esc(c.k)}" ${c.q?'checked':''} style="width:1.25rem;height:1.25rem"> Nella quota di spesa</label>
     <div style="grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem;align-items:end"><div><label class="field" for="ca-${esc(c.k)}">Le spese di questa categoria aumentano</label><select class="num" id="ca-${esc(c.k)}" data-ca="${esc(c.k)}">${accOptions(c.acc||'',true)}</select></div>
     <div><label class="field" for="cl-${esc(c.k)}">Limite €/mese</label><input class="num" id="cl-${esc(c.k)}" data-clim="${esc(c.k)}" inputmode="decimal" value="${c.lim?esc(fmt(c.lim)):''}" placeholder="nessuno"></div></div>
     <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem;grid-column:1/-1"><input type="checkbox" data-cp="${esc(c.k)}" ${c.p?'checked':''} style="width:1.25rem;height:1.25rem"> ★ Principale (sempre in cima quando aggiungi una spesa)</label>
-    <button class="btn" style="margin:0;justify-self:end;color:var(--red);border-color:var(--red)" data-cdel="${esc(c.k)}">Elimina${n[c.k]?' ('+n[c.k]+')':''}</button>
+    <button class="btn" style="margin:0;grid-column:1/-1;justify-self:end;color:var(--red);border-color:var(--red)" data-cdel="${esc(c.k)}">Elimina${n[c.k]?' ('+n[c.k]+')':''}</button>
     ${delCat===c.k?`<div style="grid-column:1/-1;background:var(--red2);border-radius:.75rem;padding:.75rem"><b>${(n[c.k]||0)===1?'C\'è 1 spesa':'Ci sono '+(n[c.k]||0)+' spese'} in "${esc(c.l)}".</b><label class="field" for="cMove">Spostale nella categoria</label><select class="num" id="cMove">${S.cats.filter(x=>x.k!==c.k).map(x=>`<option value="${esc(x.k)}">${esc(x.i)} ${esc(x.l)}</option>`).join('')}</select><button class="btn pri" data-cconf="${esc(c.k)}" ${S.cats.length<2?'disabled':''}>Sposta ed elimina</button><button class="btn" data-ccanc="1">Annulla</button>${S.cats.length<2?'<p class="small">Crea prima un\'altra categoria in cui spostarle.</p>':''}</div>`:''}
    </div>`).join('')+
    `<div style="margin-top:1rem"><b>Nuova categoria</b><div style="display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:.5rem;margin-top:.4rem">
-    <select class="num" id="nIco" aria-label="Icona" style="padding:.3rem;text-align:center">${ICONS.map(i=>`<option>${i}</option>`).join('')}</select>
+    <select class="num" id="nIco" aria-label="Icona" style="padding:.3rem;text-align:center">${icoOpts('🏠')}</select>
     <input class="num" id="nName" maxlength="30" placeholder="Nome, es. Palestra" aria-label="Nome della nuova categoria">
     <select class="num" id="nGrp" style="grid-column:1/-1" aria-label="Gruppo">${GROUPS.map(g=>`<option value="${g.k}"${g.k==='extra'?' selected':''}>Gruppo: ${g.l}</option>`).join('')}</select></div>
     <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem"><input type="checkbox" id="nQ" style="width:1.25rem;height:1.25rem"> Conta nella quota di spesa</label>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem;align-items:end"><div><label class="field" for="nAcc">Le spese di questa categoria aumentano</label><select class="num" id="nAcc">${accOptions('',true)}</select></div>
+    <div><label class="field" for="nLim">Limite €/mese</label><input class="num" id="nLim" inputmode="decimal" placeholder="nessuno"></div></div>
+    <label class="small" style="display:flex;gap:.4rem;align-items:center;min-height:2.75rem"><input type="checkbox" id="nP" style="width:1.25rem;height:1.25rem"> ★ Principale (sempre in cima quando aggiungi una spesa)</label>
     <button class="btn pri" id="nAdd">+ Aggiungi categoria</button><p class="msg" id="cMsg" role="status"></p></div>`}
 function cmsg(t,c){const e=$('cMsg');if(e){e.textContent=t;e.className='msg '+(c||'')}}
 function snapCats(){const o={cats:structuredClone(S.cats),M:structuredClone(M),rec:structuredClone(S.rec)};return()=>{S.cats=o.cats;M=o.M;S.rec=o.rec;renderSet()}}
@@ -756,7 +760,8 @@ $('catForm').addEventListener('change',e=>{const t=e.target,k=t.dataset.cg||t.da
 $('catForm').addEventListener('click',e=>{const t=e.target;
   if(t.id==='catEx'){const u=snapCats();for(const[l,i,g,q]of EXAMPLES)if(!nameTaken(l))S.cats.push({k:newKey(l),l,i,g,q:q||0});persist();undo=u;renderSet();render();toast('Aggiunte le categorie di esempio: modificale come vuoi',true);return}
   if(t.id==='nAdd'){const l=$('nName').value.trim();if(!l){cmsg('Scrivi il nome della categoria.','err');$('nName').focus();return}if(nameTaken(l)){cmsg(`Esiste già una categoria "${l}".`,'err');return}
-    const u=snapCats();S.cats.push({k:newKey(l),l,i:$('nIco').value,g:$('nGrp').value,q:$('nQ').checked?1:0});persist();undo=u;renderSet();render();toast(`Categoria aggiunta: ${l}`,true);return}
+    const lim=$('nLim').value.trim()?num($('nLim').value):0;if(isNaN(lim)||lim<0){cmsg('Il limite deve essere un numero, oppure vuoto.','err');$('nLim').focus();return}
+    const u=snapCats();S.cats.push({k:newKey(l),l,i:$('nIco').value,g:$('nGrp').value,q:$('nQ').checked?1:0,acc:$('nAcc').value,lim,p:$('nP').checked?1:0});persist();undo=u;renderSet();render();toast(`Categoria aggiunta: ${l}`,true);return}
   const d=t.closest('[data-cdel]');if(d){const k=d.dataset.cdel,used=usage()[k]||0,rc=S.rec.some(r=>r.c===k);
     if(!used&&!rc){const u=snapCats(),c=cat0(k);S.cats=S.cats.filter(x=>x.k!==k);persist();undo=u;renderSet();render();toast(`Categoria eliminata: ${c.l}`,true)}else{delCat=k;renderCats()}return}
   if(t.dataset.ccanc){delCat=null;renderCats();return}
@@ -1027,7 +1032,7 @@ function route(){if(location.hash==='#add'){history.replaceState(null,'','#home'
   document.querySelector('main').classList.toggle('wide',v==='set');if(v==='set'){renderSet();setSec(curSec)}else closeSNav();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='21' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='23' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
