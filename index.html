@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b4f8a">
+<meta name="theme-color" content="#0b4f8a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1217" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Spese">
@@ -11,7 +12,6 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Le mie spese</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <style>
 /* Versione 3. Riferimenti: Norman (affordance, mapping, feedback, vincoli, visibilità), Shneiderman (8 regole),
    ISO 9241-110:2020 (principi di interazione), WCAG 2.2 AA (contrasto 4,5:1 testo e 3:1 componenti, target 44px).
@@ -371,7 +371,8 @@ const ICONS=['🏠','💡','🛒','🚌','🚆','⛽','📱','💊','💈','🍽
 const cat0=k=>S.cats.find(c=>c.k===k)||{k,l:'Senza categoria',i:'•',g:'extra',q:0};
 const hasCat=k=>S.cats.some(c=>c.k===k);
 const newKey=l=>(l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'cat')+'-'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
-const DEF={v:5,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:'',goalAge:0,birth:'',mode:'week',accAt:{cc:0,inv:0,liq:0},funds:[],extraPlan:[],lastBackup:0,pin:'',balHist:{}};
+const SCHEMA=12; // versione del formato dei dati (cambia solo se cambia la struttura)
+const DEF={v:SCHEMA,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:'',goalAge:0,birth:'',mode:'week',accAt:{cc:0,inv:0,liq:0},funds:[],extraPlan:[],lastBackup:0,pin:'',balHist:{}};
 const KEY='lemiespese-v1';
 let S=structuredClone(DEF),M={},curM=ym(new Date()),undo=null;
 const $=id=>document.getElementById(id);
@@ -413,10 +414,15 @@ function pigWeeks(){const m0=monday(new Date()),byDay={};for(const x of all())if
 function weekQuota(){if(S.week>0)return S.week;const k=ym(new Date());return income(k)*split(k)[1]/100*12/52}
 // ---------- salvataggio con stato sempre visibile
 let savedAt='';
+const typing=el=>{const a=document.activeElement;return!!a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='radio'&&(!el||el.contains(a))};
 function setSave(st,msg){const e=$('saveSt');e.classList.toggle('err',st==='err');e.classList.toggle('busy',st==='loaded');
   e.textContent=st==='err'?'⚠ '+msg:st==='loaded'?'✓ Dati caricati':'✓ Salvato alle '+savedAt}
-function persist(){try{snapBal();localStorage.setItem(KEY,JSON.stringify({S,M}));savedAt=new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});setSave('ok');return true}
-  catch(e){setSave('err','Non salvato: memoria piena. Scarica un backup');return false}}
+// più chiamate nello stesso istante = una sola scrittura (microtask); lo stato in alto resta sincero
+let pending=false;
+function persist(){if(pending)return;pending=true;queueMicrotask(flush)}
+function flush(){pending=false;try{snapBal();localStorage.setItem(KEY,JSON.stringify({S,M}));savedAt=new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});setSave('ok');return true}
+  catch(e){setSave('err','Non salvato: memoria piena. Scarica un backup ed elimina i mesi più vecchi');return false}}
+addEventListener('pagehide',()=>{if(pending)flush()});
 // Solo per convertire i dati delle versioni precedenti dell'app: crea le categorie che hai già usato.
 const LEGACY={treno:['Abbonamento treno','🚆','base'],biglietti:['Biglietti singoli treno','🎫','base'],telefono:['Cellulare / internet','📱','base'],cura:['Cura personale / barbiere','💈','base'],benzina:['Benzina','⛽','base'],spesa:['Spesa familiare','🛒','base'],quota:['Quota settimanale','👛','base'],
  sigarette:['Sigarette / tabacco','🚬','extra',1],pranzi:['Pranzi lavoro','🥪','extra',1],ristoranti:['Ristoranti','🍽','extra',1],weekend:['Varie venerdì / sabato','🍻','extra',1],altro:['Altro / varie / imprevisti','🧾','extra',1],viaggi:['Viaggi / vacanze','✈','extra'],abbigliamento:['Shopping / abbigliamento','👕','extra'],fondo:['Fondo liquidità','🏦','extra'],formazione:['Esame di Stato','📚','extra'],risparmio:['Risparmio / investimento','📈','risp'],moto:['Assicurazione moto','🏍','extra'],regali:['Regali','🎁','extra']};
@@ -431,8 +437,8 @@ function migrate(v){
   for(const m of Object.values(Mm))for(const it of (m.items||[])){const mm=/^r-(.+)-\d{4}-\d{2}$/.exec(it.id||'');if(mm&&!it.r){it.r=mm[1];if(it.n==='Ricorrente')it.n=''}}
   if(!o.accAt){const t=Date.now();n.accAt={cc:t,inv:t,liq:t}}n.accAt={cc:0,inv:0,liq:0,...n.accAt};
   for(const k of ['funds','extraPlan'])if(!Array.isArray(n[k]))n[k]=[];if(!n.balHist||typeof n.balHist!=='object')n.balHist={};
-  if(!('v' in o)||o.v<12)for(const c of n.cats){if(c.acc===undefined)c.acc=c.k==='risparmio'?'inv':c.k==='fondo'?'liq':''}
-  delete n.cat;n.v=12;
+  if(!('v' in o)||o.v<SCHEMA)for(const c of n.cats){if(c.acc===undefined)c.acc=c.k==='risparmio'?'inv':c.k==='fondo'?'liq':''}
+  delete n.cat;n.v=SCHEMA;
   if(!Array.isArray(n.split)||n.split.length!==3)n.split=[50,20,30];n.acc={cc:0,inv:0,liq:0,...(n.acc||{})};n.accIn={cc:1,inv:1,liq:0,...(o.accIn||{})};if(!Array.isArray(n.rec))n.rec=[];
   return{S:n,M:Mm}}
 function load(){let changed=false;try{const raw=localStorage.getItem(KEY),v=JSON.parse(raw||'null');if(v){const r=migrate(v);S=r.S;M=r.M;changed=JSON.stringify({S,M})!==raw}}
@@ -443,7 +449,8 @@ function load(){let changed=false;try{const raw=localStorage.getItem(KEY),v=JSON
 function applyRec(){const now=new Date(),cur=ym(now);let n=0;
   for(const r of S.rec){let[y,m]=r.start.split('-').map(Number);
     for(let k=r.start;k<=cur;){const mo=month(k);mo.rg=mo.rg||[];const last=new Date(y,m,0).getDate(),day=Math.min(r.day,last);
-      if(!mo.rg.includes(r.id)&&(k<cur||now.getDate()>=day)){mo.rg.push(r.id);mo.items.push({id:'rec~'+r.id+'~'+k,r:r.id,d:k+'-'+String(day).padStart(2,'0'),a:r.a,c:r.c,n:'',t:Date.now(),ct:Date.now()});n++}
+      if(!mo.rg.includes(r.id)&&mo.items.some(x=>x.r===r.id))mo.rg.push(r.id); // backup vecchi: c'è già la spesa ma manca il segno
+      if(!mo.rg.includes(r.id)&&!mo.closed&&(k<cur||now.getDate()>=day)){mo.rg.push(r.id);mo.items.push({id:'rec~'+r.id+'~'+k,r:r.id,d:k+'-'+String(day).padStart(2,'0'),a:r.a,c:r.c,n:'',t:Date.now(),ct:Date.now()});n++}
       m++;if(m>12){m=1;y++}k=y+'-'+String(m).padStart(2,'0')}}
   if(n)persist();return n}
 // ---------- avvisi con Annulla
@@ -470,6 +477,11 @@ function openSheet(id,preset){opener=document.activeElement;editId=id||null;cons
   ex=it?fmt(it.a):'';cat=it?it.c:(lastItem()||{}).c||null;if(cat&&!hasCat(cat))cat=null;date=id&&it?it.d:iso(new Date());$('sNote').value=it?(it.n||''):'';
   showAll=false;confirm=null;$('sTitle').textContent=id?'Modifica spesa':'Nuova spesa';$('sDel').hidden=!id;$('sRepeat').hidden=!!id||!lastItem();$('sDate').hidden=true;
   $('toast').classList.remove('show');$('sheet').inert=false;setInert(true);document.body.classList.add('open');drawSheet();setTimeout(()=>$('sTitle').focus({preventScroll:true}),50)}
+const FOC='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])';
+function trap(e){if(e.key!=='Tab')return;const box=[$('lock'),$('dlg'),$('sheet'),$('sNav')].find(b=>b&&!b.hidden&&!b.inert&&(b.id!=='sheet'||document.body.classList.contains('open'))&&(b.id!=='sNav'||b.classList.contains('open')));if(!box)return;
+  const f=[...box.querySelectorAll(FOC)].filter(x=>x.offsetParent!==null&&!x.closest('[hidden]'));if(!f.length)return;const a=f[0],z=f[f.length-1];
+  if(e.shiftKey&&(document.activeElement===a||!box.contains(document.activeElement))){e.preventDefault();z.focus()}else if(!e.shiftKey&&(document.activeElement===z||!box.contains(document.activeElement))){e.preventDefault();a.focus()}}
+document.addEventListener('keydown',trap,true);
 function setInert(on){for(const el of document.querySelectorAll('main,nav.tab,.bar'))el.inert=on}
 let opener=null;
 function closeSheet(){document.body.classList.remove('open');setInert(false);$('sheet').inert=true;
@@ -519,10 +531,10 @@ $('sSave').addEventListener('click',()=>{const r=calc(ex);if(r.err||!(r.v>0)||!c
   const note=$('sNote').value.trim().slice(0,80),k=date.slice(0,7);let prev=null;
   if(editId)for(const mk in M){const i=M[mk].items.findIndex(x=>x.id===editId);if(i>=0){prev={mk,it:M[mk].items[i]};M[mk].items.splice(i,1)}}
   const it={id:editId||(Date.now().toString(36)+Math.random().toString(36).slice(2,6)),d:date,a:v,c:cat,n:note,t:Date.now(),ct:prev?(prev.it.ct||prev.it.t||0):Date.now()};
-  month(k).items.push(it);persist();
+  if(prev&&prev.it.r)it.r=prev.it.r;month(k).items.push(it);persist();
   undo=()=>{const m=month(k);m.items=m.items.filter(x=>x.id!==it.id);if(prev)month(prev.mk).items.push(prev.it)};
   closeSheet();render();const b=budget(k).find(x=>x.k===grpOf(cat));
-  if(prev&&prev.it.r)it.r=prev.it.r;persist();
+  if(prev&&prev.it.r)it.r=prev.it.r;
   toast(`${editId?'Modificata':'Aggiunta'}: ${eur(v)} · ${cat0(cat).l}. ${b.k==='risp'?'Risparmi versati: '+eur(b.s):GM[b.k].l+': restano '+eur(b.left)}`,true);
   $('hBig').classList.remove('pulse');void $('hBig').offsetWidth;$('hBig').classList.add('pulse')});
 $('sDel').addEventListener('click',()=>{for(const mk in M){const i=M[mk].items.findIndex(x=>x.id===editId);if(i>=0){const[it]=M[mk].items.splice(i,1);undo=()=>month(mk).items.push(it);persist();closeSheet();render();toast(`Eliminata: ${eur(it.a)} · ${cat0(it.c).l}`,true);return}}});
@@ -565,7 +577,7 @@ function renderMonth(){
   $('mGroups').innerHTML=groupsHTML(k);
   const own=mo.income!=null||Array.isArray(mo.split),sp=split(k);
   $('mSplitNote').textContent=own?'Questo mese ha valori propri (eccezione). Gli altri mesi non cambiano.':`Usa i valori predefiniti: ${S.split.join('/')}.`;
-  if(!document.activeElement||!document.activeElement.closest('#v-mese .card')){$('mInc').value=fmt(incomeBase(k));$('mP0').value=sp[0];$('mP1').value=sp[1];$('mP2').value=sp[2];$('mMsg').textContent='';$('mMsg').className='msg'}
+  if(!typing($('mInc').closest('.card'))){$('mInc').value=fmt(incomeBase(k));$('mP0').value=sp[0];$('mP1').value=sp[1];$('mP2').value=sp[2];$('mMsg').textContent='';$('mMsg').className='msg'}
   $('mReset').hidden=!own;
   const mk=[...Array(6)].map((_,i)=>ym(new Date(y,m-6+i,1))),tot=mk.map(k2=>GROUPS.map(g=>spent(k2,g.k))),mx=Math.max(...tot.map(t=>t.reduce((a,b)=>a+b,0)),...mk.map(income),1);
   $('trend').innerHTML='<div class="bars">'+mk.map((k2,i)=>{const s=tot[i].reduce((a,b)=>a+b,0);return `<div class="br${k2===k?' cur':''}"><span>${esc(new Date(+k2.slice(0,4),+k2.slice(5,7)-1,1).toLocaleDateString('it-IT',{month:'short'}))}</span><span class="tr" title="${esc(eur(s))}">${GROUPS.map((g,j)=>`<i style="width:${tot[i][j]/mx*100}%;background:${g.c}"></i>`).join('')}</span><span class="amt">${eur(s)}</span></div>`}).join('')+
@@ -576,7 +588,7 @@ function pctCheck(vals,msgEl){if(vals.some(v=>isNaN(v)||v<0||v>100)){msgEl.textC
   const t=vals.reduce((a,b)=>a+b,0);if(Math.abs(t-100)>.01){msgEl.textContent=`Le percentuali fanno ${fmt(t)}%. ${t<100?'Aggiungi '+fmt(100-t)+'%':'Togli '+fmt(t-100)+'%'} a un gruppo per salvare.`;msgEl.className='msg err';return false}return true}
 ['mP0','mP1','mP2'].forEach(id=>$(id).addEventListener('input',()=>{const v=['mP0','mP1','mP2'].map(i=>num($(i).value));const t=v.reduce((a,b)=>a+(b||0),0);$('mMsg').textContent=`Totale: ${fmt(t)}%`;$('mMsg').className='msg'+(Math.abs(t-100)>.01?' err':' ok')}));
 $('mApply').addEventListener('click',()=>{const vals=['mP0','mP1','mP2'].map(i=>num($(i).value)),inc=num($('mInc').value);
-  if(isNaN(inc)||inc<0){$('mMsg').textContent='Le entrate devono essere un numero, per esempio 1.231,50.';$('mMsg').className='msg err';$('mInc').classList.add('bad');return}$('mInc').classList.remove('bad');
+  if(isNaN(inc)||inc<0){fieldErr($('mInc'),$('mMsg'),'Le entrate devono essere un numero, per esempio 1.231,50.');return}
   if(!pctCheck(vals,$('mMsg')))return;const mo=month(curM),old={income:mo.income,split:mo.split};
   mo.income=Math.abs(inc-S.income)<.005?undefined:inc;mo.split=vals.every((v,i)=>v===S.split[i])?undefined:vals;persist();
   undo=()=>{const m2=month(curM);m2.income=old.income;m2.split=old.split};document.activeElement.blur();render();toast(`Salvato per ${mName(curM)}: ${vals.join('/')}`,true)});
@@ -620,7 +632,7 @@ $('pgToday').addEventListener('click',()=>setPig(iso(new Date()),'da questa sett
 function renderGoals(){renderPig();renderFunds();renderBalChart();const ae=document.activeElement;if(ae!==$('gDate'))$('gDate').value=S.goalDate||'';if(ae!==$('gPac'))$('gPac').value=fmt(S.pac);if(ae!==$('gBirth'))$('gBirth').value=S.birth||'';if(ae!==$('gAge'))$('gAge').value=S.goalAge||'';if(ae!==$('gRate'))$('gRate').value=fmt(S.rate*100);
   $('gBirth').max=iso(new Date());const a=ageNow();$('gAge').disabled=!S.birth;
   $('gAgeNote').textContent=!S.birth?'Inserisci la data di nascita per scegliere la scadenza in base all\'età.':(`Oggi hai ${a} anni.`+(S.goalAge&&S.goalDate?` Compi ${S.goalAge} anni a ${mName(S.goalDate)}.`:''));$('gDate').min=ym(new Date(new Date().getFullYear(),new Date().getMonth()+1,1));
-  if(!document.activeElement||!document.activeElement.closest('#v-obiettivi')){$('accForm').innerHTML=ACC.map(([k,l])=>`<div><label class="field" for="a-${k}">${l} (€)</label><input class="num" id="a-${k}" data-a="${k}" inputmode="decimal" value="${esc(fmt(bal(k)))}" aria-describedby="ah-${k}"><span class="small" id="ah-${k}">${esc(balHint(k))}</span>
+  if(!typing($('accForm'))&&!typing($('gGoal').parentElement)){$('accForm').innerHTML=ACC.map(([k,l])=>`<div><label class="field" for="a-${k}">${l} (€)</label><input class="num" id="a-${k}" data-a="${k}" inputmode="decimal" value="${esc(fmt(bal(k)))}" aria-describedby="ah-${k}"><span class="small" id="ah-${k}">${esc(balHint(k))}</span>
     <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-ai="${k}" ${S.accIn[k]?'checked':''} style="width:1.25rem;height:1.25rem"> Conta nell'obiettivo di risparmio</label></div>`).join('');$('gGoal').value=fmt(S.goal)}
   const inc=ACC.filter(([k])=>S.accIn[k]),have=inc.reduce((a,[k])=>a+bal(k),0),p=S.goal?have/S.goal:0;
   $('gTxt').textContent=`${eur(have)} di ${eur(S.goal)}`;$('gPct').textContent=Math.round(p*100)+'%';$('gBar').style.width=Math.min(100,p*100)+'%';
@@ -644,8 +656,10 @@ $('v-obiettivi').addEventListener('change',e=>{const t=e.target,v=num(t.value);
 function recStatus(r){const now=new Date(),k=ym(now),mo=M[k]||{items:[],rg:[]},it=(mo.items||[]).find(x=>x.r===r.id);
   if(r.start>k)return `<span class="rst mut">Parte da ${esc(mName(r.start))}</span>`;
   if(it)return Math.abs(it.a-r.a)>.005||it.c!==r.c?`<span class="rst warn">Modificata questo mese (${esc(eur(it.a))})</span>`:`<span class="rst ok">✓ Inserita il ${pd(it.d).getDate()}</span>`;
+  const dd=Math.min(r.day,new Date(now.getFullYear(),now.getMonth()+1,0).getDate());
+  if(mo.closed)return `<span class="rst mut">Mese chiuso: non inserita</span>`;
   if((mo.rg||[]).includes(r.id))return `<span class="rst warn">Saltata questo mese</span> <button class="txtbtn" style="min-height:2.75rem" data-rres="${esc(r.id)}">Ripristina</button>`;
-  return `<span class="rst mut">In attesa: giorno ${r.day}</span>`}
+  return `<span class="rst mut">In attesa: giorno ${dd}${dd<r.day?' (ultimo del mese)':''}</span>`}
 function renderSet(){
   $('sInc').value=fmt(S.income);['sP0','sP1','sP2'].forEach((id,i)=>$(id).value=S.split[i]);$('sWeek').value=S.week?fmt(S.week):'';$('qAuto').checked=!S.week;$('qFixed').checked=!!S.week;$('sBig').value=fmt(S.big);$('sMode').value=S.mode||'week';qPreview();$('sMsg').textContent='';
   renderCats();
@@ -729,6 +743,9 @@ function renderInstall(){const box=$('install');if(matchMedia('(display-mode: st
   box.innerHTML=deferred?'<b>Installa l\'app</b><p class="small">Si apre a schermo intero e funziona anche offline.</p><button class="btn pri" id="inst">Installa</button>':ios?'<b>Installa l\'app</b><p class="small" style="margin-bottom:0">In Safari tocca <b>Condividi</b>, poi <b>Aggiungi alla schermata Home</b>.</p>':'<b>Installa l\'app</b><p class="small" style="margin-bottom:0">Nel menu del browser (⋮) scegli <b>Installa app</b> o <b>Aggiungi a schermata Home</b>.</p>';
   const ib=$('inst');if(ib)ib.addEventListener('click',async()=>{deferred.prompt();await deferred.userChoice;deferred=null;renderInstall()})}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(location.hash==='#impostazioni')renderInstall()});
+// errori dei campi: bordo rosso, aria-invalid e messaggio collegato; spariscono appena correggi
+function fieldErr(inp,msgEl,text){inp.classList.add('bad');inp.setAttribute('aria-invalid','true');if(msgEl){if(!msgEl.id)msgEl.id='m'+nid();inp.setAttribute('aria-describedby',msgEl.id);msgEl.textContent=text;msgEl.className='msg err'}inp.focus()}
+document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('bad')){t.classList.remove('bad');t.removeAttribute('aria-invalid')}},true);
 // finestra di conferma accessibile (focus dentro, Esc annulla, focus restituito)
 function ask({title,body,ok,cancel='Annulla',danger,extra}){return new Promise(res=>{const d=$('dlg'),prev=document.activeElement;$('dlgT').textContent=title;$('dlgB').innerHTML=body;
   $('dlgA').innerHTML=(extra?`<button class="btn" id="dlgX">${esc(extra.label)}</button>`:'')+`<button class="btn" id="dlgN">${esc(cancel)}</button><button class="btn ${danger?'danger':'pri'}" id="dlgY">${esc(ok)}</button>`;
@@ -737,7 +754,7 @@ function ask({title,body,ok,cancel='Annulla',danger,extra}){return new Promise(r
   $('dlgN').onclick=()=>end(false);$('dlgY').onclick=()=>end(true);if(extra)$('dlgX').onclick=extra.run;$('dlgN').focus()})}
 // dati
 function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-function dmsg(t,c){$('dMsg').textContent=t;$('dMsg').className='msg '+(c||'')}
+function dmsg(t,c){$('dMsg').textContent=t;$('dMsg').className='msg '+(c||'');clearTimeout(dmsg.t);if(c==='ok')dmsg.t=setTimeout(()=>{$('dMsg').textContent=''},6000)}
 function backup(){S.lastBackup=Date.now();persist();dl('backup_spese_'+iso(new Date())+'.json',new Blob([JSON.stringify({app:'le-mie-spese',ver:5,exportedAt:new Date().toISOString(),S,M})],{type:'application/json'}))}
 $('bk').addEventListener('click',()=>{backup();dmsg('Backup scaricato. Conservalo in un posto privato, mai su GitHub.','ok')});
 function summary(Mx){const ks=Object.keys(Mx||{}).filter(k=>((Mx[k]||{}).items||[]).length).sort();const n=ks.reduce((a,k)=>a+Mx[k].items.length,0);return{n,from:ks[0],to:ks[ks.length-1]}}
@@ -758,7 +775,9 @@ $('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.
     if(src.income!=null&&mo.income==null&&+src.income>=0)mo.income=+src.income;if(Array.isArray(src.split)&&!Array.isArray(mo.split)&&src.split.length===3)mo.split=src.split.map(Number)}
   const bh=(v.S&&v.S.balHist)||v.balHist;if(bh&&typeof bh==='object')for(const[k,b]of Object.entries(bh))if(/^\d{4}-\d{2}$/.test(k)&&!S.balHist[k])S.balHist[k]={cc:+b.cc||0,inv:+b.inv||0,liq:+b.liq||0};
   persist();undo=()=>{M=oldM;S.cats=oldC};render();toast(n?`Importate ${n} spese${nc?`, create ${nc} categorie`:''}${skip?` (${skip} già presenti, saltate)`:''}`:'Nessuna spesa nuova: erano già tutte presenti',n>0)});
-$('exp').addEventListener('click',()=>{if(!window.XLSX){dmsg('Il modulo Excel non è ancora sul telefono: apri l\'app una volta con internet e poi funzionerà anche offline.','err');return}
+const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+function loadXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src=XLSX_URL;sc.crossOrigin='anonymous';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
+$('exp').addEventListener('click',async()=>{dmsg('Preparo il file Excel…');try{await loadXLSX()}catch(e){}if(!window.XLSX){dmsg('Il modulo Excel non è ancora sul telefono: apri l\'app una volta con internet e poi funzionerà anche offline.','err');return}
   const rows=all().sort((a,b)=>a.d.localeCompare(b.d)).map(x=>({Data:x.d,Categoria:cat0(x.c).l,Gruppo:GM[grpOf(x.c)].l,Importo:x.a,Nota:x.n||''}));
   const keys=Object.keys(M).filter(k=>M[k].items.length).sort(),sum=S.cats.map(c=>{const r={Categoria:c.l,Gruppo:GM[c.g].l};for(const k of keys)r[k]=Math.round(M[k].items.filter(x=>x.c===c.k).reduce((a,x)=>a+x.a,0)*100)/100;return r});
   const bud=keys.map(k=>{const r={Mese:k,Entrate:income(k)};for(const b of budget(k)){r[b.l+' %']=b.pct;r[b.l+' spendibile']=Math.round(b.spend*100)/100;r[b.l+' speso']=Math.round(b.s*100)/100}return r});
@@ -777,7 +796,9 @@ function bal(k){return(S.acc[k]||0)+linked(k,S.accAt[k]||0)}
 function balHint(k){const d=linked(k,S.accAt[k]||0),dt=S.accAt[k]?new Date(S.accAt[k]).toLocaleDateString('it-IT'):'';
   if(Math.abs(d)<.005)return dt?'Aggiornato il '+dt:'';return `Saldo inserito ${eur(S.acc[k])} ${d>0?'+':'−'} ${eur(Math.abs(d))} registrati dal ${dt}`}
 function fundBal(f){return(f.base||0)+linked('f:'+f.id,f.at||0)}
-function snapBal(){if(!S.balHist||typeof S.balHist!=='object')S.balHist={};const r=x=>Math.round(x*100)/100;S.balHist[ym(new Date())]={cc:r(bal('cc')),inv:r(bal('inv')),liq:r(bal('liq'))}}
+// il saldo è "a oggi": si registra solo nel mese corrente e solo se è cambiato (i mesi passati non vengono riscritti)
+function snapBal(){if(!S.balHist||typeof S.balHist!=='object')S.balHist={};const r=x=>Math.round(x*100)/100,k=ym(new Date()),n={cc:r(bal('cc')),inv:r(bal('inv')),liq:r(bal('liq'))},o=S.balHist[k];
+  if(!o||o.cc!==n.cc||o.inv!==n.inv||o.liq!==n.liq)S.balHist[k]=n}
 function catSpent(k,c){return(M[k]?M[k].items:[]).filter(x=>x.c===c).reduce((a,x)=>a+x.a,0)}
 // entrate extra previste (es. tredicesima) nel calcolo dell'obiettivo
 function extrasInMonth(m){return S.extraPlan.filter(e=>e.mon===m&&S.accIn[e.dest]).reduce((a,e)=>a+e.a,0)}
@@ -920,18 +941,18 @@ $('sNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sNav').classList.contains('open')){closeSNav();$('sMenuBtn').focus()}});
 // ---------- navigazione
 const VIEWS={home:'home',mese:'mese',obiettivi:'obiettivi',impostazioni:'set'};
-function route(){const v=VIEWS[location.hash.slice(1)]||'home';for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;
+function route(){if(location.hash==='#add'){history.replaceState(null,'','#home');setTimeout(()=>openSheet(),60)}const v=VIEWS[location.hash.slice(1)]||'home';for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;
   for(const a of document.querySelectorAll('nav.tab a')){a.classList.toggle('on',a.dataset.v===v);a.toggleAttribute('aria-current',a.dataset.v===v)}
   document.querySelector('main').classList.toggle('wide',v==='set');if(v==='set'){renderSet();setSec(curSec)}else closeSNav();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='14';$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='15' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
 if('serviceWorker' in navigator&&location.protocol==='https:'){
   const show=w=>{if(w&&navigator.serviceWorker.controller){waiting=w;$('updBar').hidden=false}};
-  navigator.serviceWorker.register('sw.js').then(reg=>{swReg=reg;show(reg.waiting);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')show(w)})});
+  navigator.serviceWorker.register('sw.js?v='+APP_VERSION).then(reg=>{swReg=reg;show(reg.waiting);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')show(w)})});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});
   $('updBtn').addEventListener('click',()=>{if(waiting){$('updBtn').textContent='Aggiorno…';applyUpdate(waiting)}});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()})}
