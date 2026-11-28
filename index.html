@@ -21,6 +21,15 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0f1217;--ink:#eceef3;--mut:#a3aaba;--line:#262b35;--bd:#6b7282;--soft:#171b23;--blue:#7ab6f0;--blue2:#16263a;--warn:#ffb15c;--warn2:#3a2610;--red:#ff7a82;--red2:#3a1619;--ok:#5bd17a}}
 [hidden]{display:none!important}
 input[type=checkbox]{flex:none;accent-color:var(--blue)}
+.save-st.busy{color:var(--mut)}
+.upd{display:flex;gap:.6rem;align-items:center;justify-content:space-between;max-width:35rem;margin:.4rem auto 0;background:var(--blue2);color:var(--blue);border-radius:.75rem;padding:.4rem .4rem .4rem .75rem;font-size:.875rem;font-weight:600}
+.upd button{border:0;background:var(--blue);color:#fff;border-radius:.6rem;min-height:2.5rem;padding:0 .9rem;font-weight:700}
+.dlg{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:1rem;background:rgba(0,0,0,.5)}
+.dlg .box{background:var(--bg);border-radius:1.125rem;max-width:26rem;width:100%;padding:1.25rem;max-height:90dvh;overflow:auto}
+.dlg h2{margin:0 0 .5rem}.dlg table{width:100%;border-collapse:collapse;font-size:.9375rem;margin:.5rem 0}.dlg td,.dlg th{padding:.4rem .2rem;border-bottom:1px solid var(--line);text-align:left}.dlg td.n,.dlg th.n{text-align:right;font-variant-numeric:tabular-nums}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.tag{font-size:.75rem;font-weight:700;color:var(--blue);background:var(--blue2);border-radius:.5rem;padding:.05rem .4rem;margin-right:.3rem}
+.rst{font-size:.8125rem;font-weight:600}.rst.ok{color:var(--ok)}.rst.warn{color:var(--warn)}.rst.mut{color:var(--mut)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{font-size:100%}html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:1.0625rem/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
@@ -121,7 +130,7 @@ input.bad{border-color:var(--red);background:var(--red2)}
 </style>
 </head>
 <body>
-<div class="bar"><div class="in"><span id="barMonth"></span><span class="save-st" id="saveSt" role="status">✓ Salvato</span></div></div>
+<div class="bar"><div class="in"><span id="barMonth"></span><span class="save-st" id="saveSt" role="status" aria-live="polite">✓ Dati caricati</span></div><div class="upd" id="updBar" hidden role="status"><span>È disponibile una nuova versione dell'app</span><button id="updBtn">Aggiorna</button></div></div>
 <main>
   <!-- HOME -->
   <section id="v-home" aria-labelledby="t-home">
@@ -136,6 +145,7 @@ input.bad{border-color:var(--red);background:var(--red2)}
     <details class="help"><summary>ⓘ Cos'è la quota settimanale?</summary>È quanto puoi spendere a settimana nelle categorie "di tutti i giorni" (uscite, pranzi, sigarette, imprevisti). Si calcola dai Desideri del mese o dal valore che imposti tu. Si azzera ogni lunedì.</details>
     <h2 id="hMonthT">Il tuo mese</h2>
     <div id="hGroups"></div>
+    <a href="#mese" id="toMonth" class="btn" style="text-decoration:none;color:var(--ink)">Dettagli e movimenti del mese ›</a>
     <div class="card pig" id="pig"></div>
     <h2>Ultime spese</h2>
     <ul class="list" id="recent"></ul>
@@ -170,6 +180,11 @@ input.bad{border-color:var(--red);background:var(--red2)}
     <h2>Obiettivo di risparmio</h2>
     <div class="card"><div style="display:flex;justify-content:space-between"><span id="gTxt"></span><b id="gPct"></b></div><div class="meter"><i id="gBar"></i></div><div class="small" id="gNote"></div>
       <label class="field" for="gGoal">Obiettivo (€)</label><input class="num" id="gGoal" inputmode="decimal"></div>
+    <h2>Salvadanaio degli avanzi</h2>
+    <div class="card"><p class="small" style="margin-top:0">Somma, settimana per settimana, quanto è avanzato (o mancato) rispetto alla quota di quel mese.</p>
+      <label class="field" for="pgStart">Conta a partire dalla settimana del</label><input type="date" id="pgStart" class="num">
+      <button class="btn" id="pgFirst">Dalla prima spesa registrata</button><button class="btn" id="pgToday">Da questa settimana</button>
+      <div id="pgList" style="margin-top:.5rem"></div></div>
     <h2>Proiezione del PAC</h2>
     <div class="card" id="pTab"></div><p class="small" id="pNote"></p>
   </section>
@@ -221,9 +236,9 @@ input.bad{border-color:var(--red);background:var(--red2)}
 </div></nav>
 
 <div class="scrim" id="scrim"></div>
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle" id="sheet">
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle" id="sheet" inert>
   <div class="grab"></div>
-  <div class="shead"><button class="txtbtn" id="sCancel">Annulla</button><h2 id="sTitle">Nuova spesa</h2><button class="txtbtn" id="sRepeat" title="Ripeti l'ultima spesa">↻ Ultima</button></div>
+  <div class="shead"><button class="txtbtn" id="sCancel">Annulla</button><h2 id="sTitle" tabindex="-1">Nuova spesa</h2><button class="txtbtn" id="sRepeat" title="Ripeti l'ultima spesa">↻ Ultima</button></div>
   <div class="display"><div class="ex zero" id="dEx">0</div><div class="res" id="dRes" aria-live="polite">Puoi anche scrivere calcoli: 10/2 · 300+21,3</div></div>
   <div class="impact" id="impact" aria-live="polite">Scegli una categoria per vedere l'effetto sul budget</div>
   <div class="chips" id="sCats" role="radiogroup" aria-label="Categoria"></div>
@@ -235,6 +250,7 @@ input.bad{border-color:var(--red);background:var(--red2)}
   <button class="save" id="sSave" disabled>Salva</button>
   <button class="del" id="sDel" hidden>Elimina spesa</button>
 </div>
+<div class="dlg" id="dlg" hidden><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dlgT" aria-describedby="dlgB"><h2 id="dlgT"></h2><div id="dlgB"></div><div id="dlgA" style="margin-top:.75rem"></div></div></div>
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Annulla</button></div>
 
 <script>
@@ -249,7 +265,7 @@ const ICONS=['🏠','💡','🛒','🚌','🚆','⛽','📱','💊','💈','🍽
 const cat0=k=>S.cats.find(c=>c.k===k)||{k,l:'Senza categoria',i:'•',g:'extra',q:0};
 const hasCat=k=>S.cats.some(c=>c.k===k);
 const newKey=l=>(l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'cat')+'-'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
-const DEF={v:4,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0}};
+const DEF={v:5,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0}};
 const KEY='lemiespese-v1';
 let S=structuredClone(DEF),M={},curM=ym(new Date()),undo=null;
 const $=id=>document.getElementById(id);
@@ -278,10 +294,17 @@ function state(g,spend,s,k){
   if(s>spend+.005)return{c:'over',i:'×',t:`Sforato di ${eur(s-spend)}`};
   if(k===cur&&s>spend*pace+.5){const left=dim-now.getDate()+1;return{c:'warn',i:'!',t:`Rallenta: max ${eur((spend-s)/left)} al giorno`}}
   return{c:'ok',i:'✓',t:'In linea'}}
+function quotaFor(d){if(S.week>0)return S.week;const k=ym(d);return income(k)*split(k)[1]/100*12/52}
+function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)} // nuova data, nessuna mutazione
+function pigWeeks(){const m0=monday(new Date()),byDay={};for(const x of all())if(inQuota(x.c))byDay[x.d]=(byDay[x.d]||0)+x.a;
+  const out=[];let w=monday(pd(S.pigStart||iso(m0)));for(let i=0;i<520&&w<m0;i++,w=addDays(w,7)){let sp=0;for(let j=0;j<7;j++)sp+=byDay[iso(addDays(w,j))]||0;const q=quotaFor(w);out.push({from:w,q,sp,left:q-sp})}return out}
 function weekQuota(){if(S.week>0)return S.week;const k=ym(new Date());return income(k)*split(k)[1]/100*12/52}
 // ---------- salvataggio con stato sempre visibile
-function setSave(ok,msg){const e=$('saveSt');e.classList.toggle('err',!ok);e.textContent=ok?'✓ Salvato':'⚠ '+msg}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({S,M}));setSave(true)}catch(e){setSave(false,'Non salvato: memoria piena, fai un backup')}}
+let savedAt='';
+function setSave(st,msg){const e=$('saveSt');e.classList.toggle('err',st==='err');e.classList.toggle('busy',st==='loaded');
+  e.textContent=st==='err'?'⚠ '+msg:st==='loaded'?'✓ Dati caricati':'✓ Salvato alle '+savedAt}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({S,M}));savedAt=new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});setSave('ok');return true}
+  catch(e){setSave('err','Non salvato: memoria piena. Scarica un backup');return false}}
 // Solo per convertire i dati delle versioni precedenti dell'app: crea le categorie che hai già usato.
 const LEGACY={treno:['Abbonamento treno','🚆','base'],biglietti:['Biglietti singoli treno','🎫','base'],telefono:['Cellulare / internet','📱','base'],cura:['Cura personale / barbiere','💈','base'],benzina:['Benzina','⛽','base'],spesa:['Spesa familiare','🛒','base'],quota:['Quota settimanale','👛','base'],
  sigarette:['Sigarette / tabacco','🚬','extra',1],pranzi:['Pranzi lavoro','🥪','extra',1],ristoranti:['Ristoranti','🍽','extra',1],weekend:['Varie venerdì / sabato','🍻','extra',1],altro:['Altro / varie / imprevisti','🧾','extra',1],viaggi:['Viaggi / vacanze','✈','extra'],abbigliamento:['Shopping / abbigliamento','👕','extra'],fondo:['Fondo liquidità','🏦','extra'],formazione:['Esame di Stato','📚','extra'],risparmio:['Risparmio / investimento','📈','risp'],moto:['Assicurazione moto','🏍','extra'],regali:['Regali','🎁','extra']};
@@ -293,16 +316,19 @@ function migrate(v){
     for(const m of Object.values(Mm))for(const it of (m.items||[]))if(it.c==='altro'&&/^Quota settimanale/.test(it.n||''))it.c='quota'}
   if(!Array.isArray(o.cats)){const used=new Set();for(const m of Object.values(Mm))for(const it of (m.items||[]))used.add(it.c);for(const r of (n.rec||[]))used.add(r.c);
     n.cats=[...used].map(k=>legacyCat(k,(o.cat||{})[k]));}
-  delete n.cat;n.v=4;
+  for(const m of Object.values(Mm))for(const it of (m.items||[])){const mm=/^r-(.+)-\d{4}-\d{2}$/.exec(it.id||'');if(mm&&!it.r){it.r=mm[1];if(it.n==='Ricorrente')it.n=''}}
+  delete n.cat;n.v=5;
   if(!Array.isArray(n.split)||n.split.length!==3)n.split=[50,20,30];n.acc={cc:0,inv:0,liq:0,...(n.acc||{})};if(!Array.isArray(n.rec))n.rec=[];
   return{S:n,M:Mm}}
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v){const r=migrate(v);S=r.S;M=r.M}}catch(e){setSave(false,'Dati non leggibili: ripristina un backup')}
-  if(!S.pigStart)S.pigStart=iso(monday(new Date()));persist()}
+function load(){let changed=false;try{const raw=localStorage.getItem(KEY),v=JSON.parse(raw||'null');if(v){const r=migrate(v);S=r.S;M=r.M;changed=JSON.stringify({S,M})!==raw}}
+  catch(e){setSave('err','Dati non leggibili: ripristina un backup');return}
+  if(!S.pigStart){S.pigStart=iso(monday(new Date()));changed=true}
+  if(changed)persist();else setSave('loaded')} // salva solo se la conversione ha cambiato qualcosa
 // ---------- spese ricorrenti (mai inserite senza che tu lo veda: messaggio + Annulla)
 function applyRec(){const now=new Date(),cur=ym(now);let n=0;
   for(const r of S.rec){let[y,m]=r.start.split('-').map(Number);
     for(let k=r.start;k<=cur;){const mo=month(k);mo.rg=mo.rg||[];const last=new Date(y,m,0).getDate(),day=Math.min(r.day,last);
-      if(!mo.rg.includes(r.id)&&(k<cur||now.getDate()>=day)){mo.rg.push(r.id);mo.items.push({id:'r-'+r.id+'-'+k,d:k+'-'+String(day).padStart(2,'0'),a:r.a,c:r.c,n:'Ricorrente',t:Date.now()});n++}
+      if(!mo.rg.includes(r.id)&&(k<cur||now.getDate()>=day)){mo.rg.push(r.id);mo.items.push({id:'rec~'+r.id+'~'+k,r:r.id,d:k+'-'+String(day).padStart(2,'0'),a:r.a,c:r.c,n:'',t:Date.now()});n++}
       m++;if(m>12){m=1;y++}k=y+'-'+String(m).padStart(2,'0')}}
   if(n)persist();return n}
 // ---------- avvisi con Annulla
@@ -324,11 +350,14 @@ let ex='',cat=null,date=iso(new Date()),editId=null,showAll=false,confirm=null;
 function usage(){const n={};for(const x of all())n[x.c]=(n[x.c]||0)+1;return n}
 function ordered(){const n=usage();return[...S.cats].sort((a,b)=>(n[b.k]||0)-(n[a.k]||0)||S.cats.indexOf(a)-S.cats.indexOf(b))}
 function lastItem(){return all().filter(x=>x.t).sort((a,b)=>b.t-a.t)[0]}
-function openSheet(id,preset){editId=id||null;const it=id?all().find(x=>x.id===id):preset;
+function openSheet(id,preset){opener=document.activeElement;editId=id||null;const it=id?all().find(x=>x.id===id):preset;
   ex=it?fmt(it.a):'';cat=it?it.c:(lastItem()||{}).c||null;if(cat&&!hasCat(cat))cat=null;date=id&&it?it.d:iso(new Date());$('sNote').value=it?(it.n||''):'';
   showAll=false;confirm=null;$('sTitle').textContent=id?'Modifica spesa':'Nuova spesa';$('sDel').hidden=!id;$('sRepeat').hidden=!!id||!lastItem();$('sDate').hidden=true;
-  $('toast').classList.remove('show');document.body.classList.add('open');drawSheet()}
-function closeSheet(){document.body.classList.remove('open');$('fab').focus({preventScroll:true})}
+  $('toast').classList.remove('show');$('sheet').inert=false;setInert(true);document.body.classList.add('open');drawSheet();setTimeout(()=>$('sTitle').focus({preventScroll:true}),50)}
+function setInert(on){for(const el of document.querySelectorAll('main,nav.tab,.bar'))el.inert=on}
+let opener=null;
+function closeSheet(){document.body.classList.remove('open');setInert(false);$('sheet').inert=true;
+  const t=opener&&(document.contains(opener)?opener:opener.dataset&&opener.dataset.e&&document.querySelector(`[data-e="${CSS.escape(opener.dataset.e)}"]`));(t||$('fab')).focus({preventScroll:true});opener=null}
 function dup(v){return all().find(x=>x.id!==editId&&x.c===cat&&x.d===date&&Math.abs(x.a-v)<.005)}
 function drawSheet(){
   const r=calc(ex),v=r.err?0:r.v;$('dEx').textContent=ex||'0';$('dEx').classList.toggle('zero',!ex);
@@ -376,12 +405,13 @@ $('sSave').addEventListener('click',()=>{const r=calc(ex);if(r.err||!(r.v>0)||!c
   month(k).items.push(it);persist();
   undo=()=>{const m=month(k);m.items=m.items.filter(x=>x.id!==it.id);if(prev)month(prev.mk).items.push(prev.it)};
   closeSheet();render();const b=budget(k).find(x=>x.k===grpOf(cat));
+  if(prev&&prev.it.r)it.r=prev.it.r;persist();
   toast(`${editId?'Modificata':'Aggiunta'}: ${eur(v)} · ${cat0(cat).l}. ${b.k==='risp'?'Risparmi versati: '+eur(b.s):GM[b.k].l+': restano '+eur(b.left)}`,true);
   $('hBig').classList.remove('pulse');void $('hBig').offsetWidth;$('hBig').classList.add('pulse')});
 $('sDel').addEventListener('click',()=>{for(const mk in M){const i=M[mk].items.findIndex(x=>x.id===editId);if(i>=0){const[it]=M[mk].items.splice(i,1);undo=()=>month(mk).items.push(it);persist();closeSheet();render();toast(`Eliminata: ${eur(it.a)} · ${cat0(it.c).l}`,true);return}}});
 // ---------- componenti
 function row(it,long){const c=cat0(it.c);const d=pd(it.d).toLocaleDateString('it-IT',long?{weekday:'short',day:'numeric',month:'short'}:{weekday:'long',day:'numeric'});
-  return `<li><button class="item" data-e="${esc(it.id)}" aria-label="Modifica: ${esc(c.l)}, ${esc(eur(it.a))}"><span class="ico" aria-hidden="true">${c.i}</span><span class="t">${esc(c.l)}<small>${esc(d)}${it.n?' · '+esc(it.n):''}</small></span><span class="amt">${eur(it.a)}</span><span class="chev" aria-hidden="true">›</span></button></li>`}
+  return `<li><button class="item" data-e="${esc(it.id)}" aria-label="Modifica: ${esc(c.l)}, ${esc(eur(it.a))}"><span class="ico" aria-hidden="true">${c.i}</span><span class="t">${esc(c.l)}<small>${it.r?'<span class="tag">🔁 Ricorrente</span>':''}${esc(d)}${it.n?' · '+esc(it.n):''}</small></span><span class="amt">${eur(it.a)}</span><span class="chev" aria-hidden="true">›</span></button></li>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)openSheet(b.dataset.e)});
 function groupsHTML(k){const now=new Date(),cur=ym(now),dim=new Date(+k.slice(0,4),+k.slice(5,7),0).getDate(),pace=k===cur?now.getDate()/dim:null;
   if(!income(k))return '<div class="card small">Inserisci le entrate in Impostazioni per vedere Spendibile, Speso e Residuo.</div>';
@@ -403,10 +433,9 @@ function render(){
   const per=days.map(d=>wv.filter(x=>x.d===d).reduce((a,x)=>a+x.a,0)),mx=Math.max(W/7*1.6,...per,1);
   $('days').innerHTML=days.map((d,i)=>`<div class="day${d===td?' today':''}"><b style="height:${Math.round(per[i]/mx*70)}%"></b>${'LMMGVSD'[i]}</div>`).join('');
   $('hMonthT').textContent='Il tuo mese: '+mName(cur);$('hGroups').innerHTML=groupsHTML(cur);
-  // salvadanaio
-  const weeks=[];if(W>0)for(let w=pd(S.pigStart);w<m0;w.setDate(w.getDate()+7)){const ds=[...Array(7)].map((_,i)=>{const d=new Date(w);d.setDate(d.getDate()+i);return iso(d)});weeks.push(W-all().filter(x=>ds.includes(x.d)&&inQuota(x.c)).reduce((a,x)=>a+x.a,0))}
-  const pt=weeks.reduce((a,b)=>a+b,0);$('pig').hidden=!(W>0);
-  $('pig').innerHTML=weeks.length?`<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi settimanali</div><b class="${pt<0?'neg':'pos'}">${pt<0?'':'+'}${eur(pt)}</b><div class="small">${weeks.length} ${weeks.length===1?'settimana chiusa':'settimane chiuse'}${pt>20?' · puoi spostarli nei Risparmi':''}</div></div>`:'<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi settimanali</div>Da lunedì qui vedrai quanto ti è avanzato della quota.</div>';
+  // salvadanaio: settimane chiuse, quota del mese di ciascuna settimana
+  const weeks=pigWeeks(),pt=weeks.reduce((a,w)=>a+w.left,0),lw=weeks[weeks.length-1];$('pig').hidden=!(W>0);
+  $('pig').innerHTML=weeks.length?`<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi settimanali</div><b class="${pt<0?'neg':'pos'}">${pt<0?'':'+'}${eur(pt)}</b><div class="small">${weeks.length} ${weeks.length===1?'settimana chiusa':'settimane chiuse'} dal ${esc(pd(S.pigStart).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}))} · ultima ${lw.left<0?'':'+'}${esc(eur(lw.left))}${pt>20?' · puoi spostarli nei Risparmi':''}</div></div>`:'<span class="e" aria-hidden="true">🐷</span><div><div class="small">Salvadanaio degli avanzi settimanali</div>Da lunedì qui vedrai quanto ti è avanzato della quota.</div>';
   const rec=all().sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0)).slice(0,8);
   $('recent').innerHTML=rec.length?rec.map(x=>row(x,false)).join(''):'<li class="empty">Nessuna spesa ancora.<br>Tocca <b>+</b> in basso per aggiungere la prima.</li>';
   renderMonth();renderGoals()}
@@ -431,11 +460,18 @@ $('mApply').addEventListener('click',()=>{const vals=['mP0','mP1','mP2'].map(i=>
   mo.income=Math.abs(inc-S.income)<.005?undefined:inc;mo.split=vals.every((v,i)=>v===S.split[i])?undefined:vals;persist();
   undo=()=>{const m2=month(curM);m2.income=old.income;m2.split=old.split};document.activeElement.blur();render();toast(`Salvato per ${mName(curM)}: ${vals.join('/')}`,true)});
 $('mReset').addEventListener('click',()=>{const mo=month(curM),old={income:mo.income,split:mo.split};delete mo.income;delete mo.split;persist();undo=()=>{Object.assign(month(curM),old)};render();toast(`${mName(curM)} usa di nuovo i valori predefiniti`,true)});
+$('toMonth').addEventListener('click',()=>{curM=ym(new Date())});
 $('mPrev').addEventListener('click',()=>{const[y,m]=curM.split('-').map(Number);curM=ym(new Date(y,m-2,1));render()});
 $('mNext').addEventListener('click',()=>{const[y,m]=curM.split('-').map(Number);curM=ym(new Date(y,m,1));render()});
 // ---------- saldi, obiettivo, proiezione
 const ACC=[['cc','Conto corrente'],['inv','Investimenti (PAC)'],['liq','Fondo liquidità']];
-function renderGoals(){
+function renderPig(){if(document.activeElement!==$('pgStart'))$('pgStart').value=S.pigStart;$('pgStart').max=iso(new Date());const ws=pigWeeks().slice(-6).reverse();
+  $('pgList').innerHTML=ws.length?ws.map(w=>`<div class="row"><span>Sett. dal ${esc(w.from.toLocaleDateString('it-IT',{day:'numeric',month:'short'}))}</span><span class="amt ${w.left<0?'neg':'pos'}">${w.left<0?'':'+'}${eur(w.left)} <span class="small">quota ${eur(w.q)}</span></span></div>`).join(''):'<p class="small">Nessuna settimana chiusa nel periodo scelto.</p>'}
+function setPig(d,label){const old=S.pigStart;S.pigStart=iso(monday(pd(d)));persist();undo=()=>{S.pigStart=old};render();toast(`Salvadanaio: conteggio ${label}`,true)}
+$('pgStart').addEventListener('change',e=>{if(e.target.value)setPig(e.target.value,'dal '+pd(e.target.value).toLocaleDateString('it-IT'))});
+$('pgFirst').addEventListener('click',()=>{const ds=all().filter(x=>inQuota(x.c)).map(x=>x.d).sort();if(!ds.length){toast('Nessuna spesa nella quota settimanale da cui partire',false);return}setPig(ds[0],'dalla prima spesa ('+pd(ds[0]).toLocaleDateString('it-IT')+')')});
+$('pgToday').addEventListener('click',()=>setPig(iso(new Date()),'da questa settimana'));
+function renderGoals(){renderPig();
   if(!document.activeElement||!document.activeElement.closest('#v-obiettivi')){$('accForm').innerHTML=ACC.map(([k,l])=>`<div><label class="field" for="a-${k}">${l} (€)</label><input class="num" id="a-${k}" data-a="${k}" inputmode="decimal" value="${esc(fmt(S.acc[k]))}"></div>`).join('');$('gGoal').value=fmt(S.goal)}
   const have=S.acc.cc+S.acc.inv+S.acc.liq,p=S.goal?have/S.goal:0;
   $('gTxt').textContent=`${eur(have)} di ${eur(S.goal)}`;$('gPct').textContent=Math.round(p*100)+'%';$('gBar').style.width=Math.min(100,p*100)+'%';
@@ -447,11 +483,16 @@ function renderGoals(){
 $('v-obiettivi').addEventListener('change',e=>{const t=e.target,v=num(t.value);if(t.dataset.a||t.id==='gGoal'){if(isNaN(v)||v<0){t.classList.add('bad');$('accMsg').textContent='Scrivi un numero, per esempio 5.821,38.';$('accMsg').className='msg err';return}
   t.classList.remove('bad');const old=structuredClone({acc:S.acc,goal:S.goal});if(t.dataset.a)S.acc[t.dataset.a]=v;else S.goal=v;persist();undo=()=>{S.acc=old.acc;S.goal=old.goal};$('accMsg').textContent='';t.blur();renderGoals();toast('Saldo aggiornato',true)}});
 // ---------- impostazioni
+function recStatus(r){const now=new Date(),k=ym(now),mo=M[k]||{items:[],rg:[]},it=(mo.items||[]).find(x=>x.r===r.id);
+  if(r.start>k)return `<span class="rst mut">Parte da ${esc(mName(r.start))}</span>`;
+  if(it)return Math.abs(it.a-r.a)>.005||it.c!==r.c?`<span class="rst warn">Modificata questo mese (${esc(eur(it.a))})</span>`:`<span class="rst ok">✓ Inserita il ${pd(it.d).getDate()}</span>`;
+  if((mo.rg||[]).includes(r.id))return `<span class="rst warn">Saltata questo mese</span> <button class="txtbtn" style="min-height:2.75rem" data-rres="${esc(r.id)}">Ripristina</button>`;
+  return `<span class="rst mut">In attesa: giorno ${r.day}</span>`}
 function renderSet(){
   $('sInc').value=fmt(S.income);['sP0','sP1','sP2'].forEach((id,i)=>$(id).value=S.split[i]);$('sWeek').value=S.week?fmt(S.week):'';$('sWeek').placeholder='calcolata: '+eur(S.income*S.split[1]/100*12/52);$('sBig').value=fmt(S.big);$('sMsg').textContent='';
   renderCats();
   $('rCat').innerHTML=S.cats.length?S.cats.map(c=>`<option value="${esc(c.k)}">${esc(c.i)} ${esc(c.l)}</option>`).join(''):'<option value="">Crea prima una categoria</option>';
-  $('recList').innerHTML=S.rec.length?S.rec.map(r=>`<li class="item" style="cursor:default"><span class="ico" aria-hidden="true">${esc(cat0(r.c).i)}</span><span class="t">${esc(cat0(r.c).l)}<small>ogni mese, giorno ${r.day}</small></span><span class="amt">${eur(r.a)}</span><button class="iconbtn" style="border:0" data-rdel="${esc(r.id)}" aria-label="Elimina ricorrente ${esc(cat0(r.c).l)}">×</button></li>`).join(''):'<li class="empty" style="padding:.5rem">Nessuna spesa ricorrente.</li>';
+  $('recList').innerHTML=S.rec.length?S.rec.map(r=>`<li class="item" style="cursor:default"><span class="ico" aria-hidden="true">${esc(cat0(r.c).i)}</span><span class="t">${esc(cat0(r.c).l)}<small>ogni mese, giorno ${r.day}<br>${recStatus(r)}</small></span><span class="amt">${eur(r.a)}</span><button class="iconbtn" style="border:0" data-rdel="${esc(r.id)}" aria-label="Elimina ricorrente ${esc(cat0(r.c).l)}">×</button></li>`).join(''):'<li class="empty" style="padding:.5rem">Nessuna spesa ricorrente.</li>';
   $('pacForm').innerHTML=[['pac','Versamento PAC mensile (€)',fmt(S.pac)],['rate','Rendimento annuo ipotizzato (%)',fmt(S.rate*100)],['age','La tua età',String(S.age)]].map(([k,l,v])=>`<div><label class="field" for="p-${k}">${l}</label><input class="num" id="p-${k}" data-p="${k}" inputmode="decimal" value="${esc(v)}"></div>`).join('');
   renderInstall()}
 $('sApply').addEventListener('click',()=>{const inc=num($('sInc').value),vals=['sP0','sP1','sP2'].map(i=>num($(i).value)),wk=$('sWeek').value.trim()?num($('sWeek').value):0,big=num($('sBig').value);
@@ -507,7 +548,8 @@ $('rAdd').addEventListener('click',()=>{const r=calc($('rAmt').value),d=parseInt
   const old=structuredClone(S.rec),oldM=structuredClone(M);S.rec.push({id:Date.now().toString(36),c:$('rCat').value,a:r.v,day:d,start});const n=applyRec();persist();
   undo=()=>{S.rec=old;M=oldM};$('rAmt').value='';msg.textContent='';renderSet();render();
   toast(`Ricorrente aggiunta: ${eur(r.v)} il giorno ${d}${n?' · inserita anche in questo mese':' · partirà da '+mName(start)}`,true)});
-$('recList').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;const old=structuredClone(S.rec);S.rec=S.rec.filter(r=>r.id!==b.dataset.rdel);persist();undo=()=>{S.rec=old};renderSet();toast('Ricorrente eliminata. Le spese già inserite restano.',true)});
+$('recList').addEventListener('click',e=>{const rr=e.target.closest('[data-rres]');if(rr){const k=ym(new Date()),mo=month(k),oldM=structuredClone(M);mo.rg=(mo.rg||[]).filter(x=>x!==rr.dataset.rres);const n=applyRec();persist();undo=()=>{M=oldM};renderSet();render();toast(n?'Spesa ricorrente reinserita in questo mese':'Ripristinata: verrà inserita nel giorno previsto',true);return}
+  const b=e.target.closest('[data-rdel]');if(!b)return;const old=structuredClone(S.rec);S.rec=S.rec.filter(r=>r.id!==b.dataset.rdel);persist();undo=()=>{S.rec=old};renderSet();toast('Ricorrente eliminata. Le spese già inserite restano.',true)});
 // installazione
 let deferred=null;
 function renderInstall(){const box=$('install');if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){box.hidden=true;return}box.hidden=false;
@@ -515,14 +557,27 @@ function renderInstall(){const box=$('install');if(matchMedia('(display-mode: st
   box.innerHTML=deferred?'<b>Installa l\'app</b><p class="small">Si apre a schermo intero e funziona anche offline.</p><button class="btn pri" id="inst">Installa</button>':ios?'<b>Installa l\'app</b><p class="small" style="margin-bottom:0">In Safari tocca <b>Condividi</b>, poi <b>Aggiungi alla schermata Home</b>.</p>':'<b>Installa l\'app</b><p class="small" style="margin-bottom:0">Nel menu del browser (⋮) scegli <b>Installa app</b> o <b>Aggiungi a schermata Home</b>.</p>';
   const ib=$('inst');if(ib)ib.addEventListener('click',async()=>{deferred.prompt();await deferred.userChoice;deferred=null;renderInstall()})}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(location.hash==='#impostazioni')renderInstall()});
+// finestra di conferma accessibile (focus dentro, Esc annulla, focus restituito)
+function ask({title,body,ok,cancel='Annulla',danger,extra}){return new Promise(res=>{const d=$('dlg'),prev=document.activeElement;$('dlgT').textContent=title;$('dlgB').innerHTML=body;
+  $('dlgA').innerHTML=(extra?`<button class="btn" id="dlgX">${esc(extra.label)}</button>`:'')+`<button class="btn" id="dlgN">${esc(cancel)}</button><button class="btn ${danger?'danger':'pri'}" id="dlgY">${esc(ok)}</button>`;
+  $('toast').classList.remove('show');d.hidden=false;setInert(true);const end=v=>{d.hidden=true;setInert(false);document.removeEventListener('keydown',kd,true);if(prev&&document.contains(prev))prev.focus();res(v)};
+  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();end(false)}};document.addEventListener('keydown',kd,true);
+  $('dlgN').onclick=()=>end(false);$('dlgY').onclick=()=>end(true);if(extra)$('dlgX').onclick=extra.run;$('dlgN').focus()})}
 // dati
 function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function dmsg(t,c){$('dMsg').textContent=t;$('dMsg').className='msg '+(c||'')}
-$('bk').addEventListener('click',()=>{dl('backup_spese_'+iso(new Date())+'.json',new Blob([JSON.stringify({S,M})],{type:'application/json'}));dmsg('Backup scaricato. Conservalo in un posto privato, mai su GitHub.','ok')});
+function backup(){dl('backup_spese_'+iso(new Date())+'.json',new Blob([JSON.stringify({app:'le-mie-spese',ver:5,exportedAt:new Date().toISOString(),S,M})],{type:'application/json'}))}
+$('bk').addEventListener('click',()=>{backup();dmsg('Backup scaricato. Conservalo in un posto privato, mai su GitHub.','ok')});
+function summary(Mx){const ks=Object.keys(Mx||{}).filter(k=>((Mx[k]||{}).items||[]).length).sort();const n=ks.reduce((a,k)=>a+Mx[k].items.length,0);return{n,from:ks[0],to:ks[ks.length-1]}}
 async function readJSON(f){try{const v=JSON.parse(await f.text());if(!v||typeof v.M!=='object')throw 0;return v}catch(e){dmsg('Questo file non è un backup di Le mie spese. Scegli il file che inizia con "backup_spese" o "storico_spese".','err');return null}}
 $('rs').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const v=await readJSON(f);if(!v)return;
-  const n=Object.values(v.M).reduce((a,m)=>a+((m||{}).items||[]).length,0);const old={S,M};const r=migrate(v);S=r.S;M=r.M;if(!S.pigStart)S.pigStart=iso(monday(new Date()));persist();
-  undo=()=>{S=old.S;M=old.M};render();renderSet();toast(`Backup ripristinato: ${n} spese. Tocca Annulla se era il file sbagliato.`,true)});
+  const a=summary(M),b=summary(v.M),when=v.exportedAt?new Date(v.exportedAt):new Date(f.lastModified),sh=k=>new Date(+k.slice(0,4),+k.slice(5,7)-1,1).toLocaleDateString('it-IT',{month:'short',year:'2-digit'}),per=x=>x.n?(x.from===x.to?sh(x.from):`${sh(x.from)} – ${sh(x.to)}`):'—';
+  const okR=await ask({title:'Sostituire i dati con questo backup?',danger:true,ok:'Sostituisci i miei dati',extra:{label:'⬇ Prima salva i dati attuali',run:()=>{backup();toast('Backup dei dati attuali scaricato',false)}},
+    body:`<p class="small" style="margin-top:0">Backup del <b>${esc(when.toLocaleString('it-IT',{dateStyle:'medium',timeStyle:'short'}))}</b>. Tutti i dati attuali verranno sostituiti.</p>
+    <table><tr><th></th><th class="n">Ora sull'app</th><th class="n">Nel backup</th></tr><tr><td>Movimenti</td><td class="n">${a.n}</td><td class="n">${b.n}</td></tr><tr><td>Categorie</td><td class="n">${S.cats.length}</td><td class="n">${Array.isArray((v.S||{}).cats)?v.S.cats.length:'—'}</td></tr><tr><td>Periodo</td><td class="n">${esc(per(a))}</td><td class="n">${esc(per(b))}</td></tr></table>`});
+  if(!okR){dmsg('Ripristino annullato: i tuoi dati non sono cambiati.','');return}
+  const n=b.n;const old={S,M};const r=migrate(v);S=r.S;M=r.M;if(!S.pigStart)S.pigStart=iso(monday(new Date()));persist();
+  undo=()=>{S=old.S;M=old.M};render();renderSet();toast(`Backup ripristinato: ${n} movimenti`,true)});
 $('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const v=await readJSON(f);if(!v)return;
   const oldM=structuredClone(M),oldC=structuredClone(S.cats),ids=new Set(all().map(x=>x.id));let n=0,skip=0,nc=0;
   for(const k of Object.keys(v.M)){if(!/^\d{4}-\d{2}$/.test(k))continue;const src=v.M[k]||{},mo=month(k);
@@ -530,7 +585,7 @@ $('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.
       mo.items.push({id:String(it.id),d:it.d,a:+it.a,c:it.c,n:String(it.n||'').slice(0,80),t:+it.t||0});ids.add(it.id);n++}
     if(src.income!=null&&mo.income==null&&+src.income>=0)mo.income=+src.income;if(Array.isArray(src.split)&&!Array.isArray(mo.split)&&src.split.length===3)mo.split=src.split.map(Number)}
   persist();undo=()=>{M=oldM;S.cats=oldC};render();toast(n?`Importate ${n} spese${nc?`, create ${nc} categorie`:''}${skip?` (${skip} già presenti, saltate)`:''}`:'Nessuna spesa nuova: erano già tutte presenti',n>0)});
-$('exp').addEventListener('click',()=>{if(!window.XLSX){dmsg('Per creare il file Excel serve la connessione a internet. Riprova quando sei online.','err');return}
+$('exp').addEventListener('click',()=>{if(!window.XLSX){dmsg('Il modulo Excel non è ancora sul telefono: apri l\'app una volta con internet e poi funzionerà anche offline.','err');return}
   const rows=all().sort((a,b)=>a.d.localeCompare(b.d)).map(x=>({Data:x.d,Categoria:cat0(x.c).l,Gruppo:GM[grpOf(x.c)].l,Importo:x.a,Nota:x.n||''}));
   const keys=Object.keys(M).filter(k=>M[k].items.length).sort(),sum=S.cats.map(c=>{const r={Categoria:c.l,Gruppo:GM[c.g].l};for(const k of keys)r[k]=Math.round(M[k].items.filter(x=>x.c===c.k).reduce((a,x)=>a+x.a,0)*100)/100;return r});
   const bud=keys.map(k=>{const r={Mese:k,Entrate:income(k)};for(const b of budget(k)){r[b.l+' %']=b.pct;r[b.l+' spendibile']=Math.round(b.spend*100)/100;r[b.l+' speso']=Math.round(b.s*100)/100}return r});
@@ -542,7 +597,13 @@ function route(){const v=VIEWS[location.hash.slice(1)]||'home';for(const s of do
   for(const a of document.querySelectorAll('nav.tab a')){a.classList.toggle('on',a.dataset.v===v);a.toggleAttribute('aria-current',a.dataset.v===v)}
   if(v==='set')renderSet();scrollTo(0,0)}
 addEventListener('hashchange',route);
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// aggiornamenti: avviso visibile e aggiornamento solo quando lo decidi tu
+if('serviceWorker' in navigator&&location.protocol==='https:'){let waiting=null,reloading=false;
+  const show=w=>{if(w&&navigator.serviceWorker.controller){waiting=w;$('updBar').hidden=false}};
+  navigator.serviceWorker.register('sw.js').then(reg=>{show(reg.waiting);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')show(w)})});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});
+  $('updBtn').addEventListener('click',()=>{if(waiting){$('updBtn').textContent='Aggiorno…';waiting.postMessage('skip')}});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()})}
 load();const nr=applyRec();render();route();if(nr)toast(`Inserite ${nr} spese ricorrenti di questo mese`,false);
 }
 </script>
