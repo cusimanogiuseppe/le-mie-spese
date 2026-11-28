@@ -265,7 +265,7 @@ const ICONS=['🏠','💡','🛒','🚌','🚆','⛽','📱','💊','💈','🍽
 const cat0=k=>S.cats.find(c=>c.k===k)||{k,l:'Senza categoria',i:'•',g:'extra',q:0};
 const hasCat=k=>S.cats.some(c=>c.k===k);
 const newKey=l=>(l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'cat')+'-'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
-const DEF={v:5,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0}};
+const DEF={v:5,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0}};
 const KEY='lemiespese-v1';
 let S=structuredClone(DEF),M={},curM=ym(new Date()),undo=null;
 const $=id=>document.getElementById(id);
@@ -318,7 +318,7 @@ function migrate(v){
     n.cats=[...used].map(k=>legacyCat(k,(o.cat||{})[k]));}
   for(const m of Object.values(Mm))for(const it of (m.items||[])){const mm=/^r-(.+)-\d{4}-\d{2}$/.exec(it.id||'');if(mm&&!it.r){it.r=mm[1];if(it.n==='Ricorrente')it.n=''}}
   delete n.cat;n.v=5;
-  if(!Array.isArray(n.split)||n.split.length!==3)n.split=[50,20,30];n.acc={cc:0,inv:0,liq:0,...(n.acc||{})};if(!Array.isArray(n.rec))n.rec=[];
+  if(!Array.isArray(n.split)||n.split.length!==3)n.split=[50,20,30];n.acc={cc:0,inv:0,liq:0,...(n.acc||{})};n.accIn={cc:1,inv:1,liq:0,...(o.accIn||{})};if(!Array.isArray(n.rec))n.rec=[];
   return{S:n,M:Mm}}
 function load(){let changed=false;try{const raw=localStorage.getItem(KEY),v=JSON.parse(raw||'null');if(v){const r=migrate(v);S=r.S;M=r.M;changed=JSON.stringify({S,M})!==raw}}
   catch(e){setSave('err','Dati non leggibili: ripristina un backup');return}
@@ -472,15 +472,18 @@ $('pgStart').addEventListener('change',e=>{if(e.target.value)setPig(e.target.val
 $('pgFirst').addEventListener('click',()=>{const ds=all().filter(x=>inQuota(x.c)).map(x=>x.d).sort();if(!ds.length){toast('Nessuna spesa nella quota settimanale da cui partire',false);return}setPig(ds[0],'dalla prima spesa ('+pd(ds[0]).toLocaleDateString('it-IT')+')')});
 $('pgToday').addEventListener('click',()=>setPig(iso(new Date()),'da questa settimana'));
 function renderGoals(){renderPig();
-  if(!document.activeElement||!document.activeElement.closest('#v-obiettivi')){$('accForm').innerHTML=ACC.map(([k,l])=>`<div><label class="field" for="a-${k}">${l} (€)</label><input class="num" id="a-${k}" data-a="${k}" inputmode="decimal" value="${esc(fmt(S.acc[k]))}"></div>`).join('');$('gGoal').value=fmt(S.goal)}
-  const have=S.acc.cc+S.acc.inv+S.acc.liq,p=S.goal?have/S.goal:0;
+  if(!document.activeElement||!document.activeElement.closest('#v-obiettivi')){$('accForm').innerHTML=ACC.map(([k,l])=>`<div><label class="field" for="a-${k}">${l} (€)</label><input class="num" id="a-${k}" data-a="${k}" inputmode="decimal" value="${esc(fmt(S.acc[k]))}">
+    <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-ai="${k}" ${S.accIn[k]?'checked':''} style="width:1.25rem;height:1.25rem"> Conta nell'obiettivo</label></div>`).join('');$('gGoal').value=fmt(S.goal)}
+  const inc=ACC.filter(([k])=>S.accIn[k]),have=inc.reduce((a,[k])=>a+S.acc[k],0),p=S.goal?have/S.goal:0;
   $('gTxt').textContent=`${eur(have)} di ${eur(S.goal)}`;$('gPct').textContent=Math.round(p*100)+'%';$('gBar').style.width=Math.min(100,p*100)+'%';
-  $('gNote').textContent=!S.goal?'Imposta il tuo obiettivo qui sotto.':have>=S.goal?'Obiettivo raggiunto! 🎉':`Mancano ${eur(S.goal-have)}.`;
+  $('gNote').textContent=(inc.length?'Contano: '+inc.map(([,l])=>l).join(' + ')+'. ':'Nessun conto conta nell\'obiettivo: attivane almeno uno sopra. ')+(!S.goal?'Imposta il tuo obiettivo qui sotto.':have>=S.goal?'Obiettivo raggiunto! 🎉':`Mancano ${eur(S.goal-have)}.`);
   const r=S.rate,mr=Math.pow(1+r,1/12)-1,fv=n=>{const mm=n*12;return S.acc.inv*Math.pow(1+mr,mm)+(mr?S.pac*(Math.pow(1+mr,mm)-1)/mr:S.pac*mm)};
   const ages=[35,40,50,60].filter(a=>a>S.age);
   $('pTab').innerHTML=ages.length?ages.map(a=>{const n=a-S.age;return `<div class="row"><span>A ${a} anni</span><span class="amt">${eur(fv(n))} <span class="small">versati ${eur(S.acc.inv+S.pac*12*n)}</span></span></div>`}).join(''):'<div class="small">Nessuna età futura da mostrare.</div>';
   $('pNote').textContent=`Ipotesi: ${eur(S.pac)} al mese, rendimento ${fmt(r*100)}% annuo. Stima non garantita, prima delle tasse e senza inflazione. Parametri in Impostazioni.`}
-$('v-obiettivi').addEventListener('change',e=>{const t=e.target,v=num(t.value);if(t.dataset.a||t.id==='gGoal'){if(isNaN(v)||v<0){t.classList.add('bad');$('accMsg').textContent='Scrivi un numero, per esempio 5.821,38.';$('accMsg').className='msg err';return}
+$('v-obiettivi').addEventListener('change',e=>{const t=e.target,v=num(t.value);
+  if(t.dataset.ai){const k=t.dataset.ai,old=S.accIn[k];S.accIn[k]=t.checked?1:0;persist();undo=()=>{S.accIn[k]=old};renderGoals();
+    toast(`${ACC.find(a=>a[0]===k)[1]}: ${t.checked?'conta':'non conta più'} nell'obiettivo`,true);return}if(t.dataset.a||t.id==='gGoal'){if(isNaN(v)||v<0){t.classList.add('bad');$('accMsg').textContent='Scrivi un numero, per esempio 5.821,38.';$('accMsg').className='msg err';return}
   t.classList.remove('bad');const old=structuredClone({acc:S.acc,goal:S.goal});if(t.dataset.a)S.acc[t.dataset.a]=v;else S.goal=v;persist();undo=()=>{S.acc=old.acc;S.goal=old.goal};$('accMsg').textContent='';t.blur();renderGoals();toast('Saldo aggiornato',true)}});
 // ---------- impostazioni
 function recStatus(r){const now=new Date(),k=ym(now),mo=M[k]||{items:[],rg:[]},it=(mo.items||[]).find(x=>x.r===r.id);
