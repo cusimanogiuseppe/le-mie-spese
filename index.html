@@ -86,6 +86,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .mleft{border:1px solid var(--line);border-radius:1rem;padding:.75rem 1rem;margin:.6rem 0;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap}.mleft .v{font-size:1.5rem;font-weight:800}.mleft .v.neg{color:var(--red)}
 details.inside{margin-top:.5rem;border-top:1px solid var(--line)}details.inside>summary::-webkit-details-marker{display:none}details.inside>summary{list-style:none;cursor:pointer;min-height:2.75rem;display:flex;align-items:center;color:var(--blue);font-weight:600;font-size:.9375rem}
 .crow{display:flex;justify-content:space-between;gap:.5rem;padding:.35rem 0;font-size:.9375rem}.crow .amt{font-weight:700;white-space:nowrap}.inside ul{list-style:none;margin:0 0 .4rem;padding:0}
+.ms{border:1px solid var(--line);border-radius:.85rem;padding:.7rem .85rem;margin:.5rem 0}.ms.next{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}.ms .t{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}.ms .t>span{flex:1;min-width:0}.ms .t>.amt{flex:none}.ms .meter{margin:.4rem 0}
+.msrow{display:grid;grid-template-columns:1fr 1fr auto;gap:.5rem;align-items:end;margin:.35rem 0}
 .grp .hd{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
 .grp .hd b{font-size:1.0625rem}.grp .pct{color:var(--mut);font-size:.875rem;font-weight:400}
 .flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:end;gap:.25rem;margin-top:.4rem;text-align:center}
@@ -235,6 +237,13 @@ input.bad{border-color:var(--red);background:var(--red2)}
       </div>
       <p class="small" id="gAgeNote" style="margin:.4rem 0 0"></p><p class="msg" id="gMsg" role="alert"></p>
       <div id="gPlan" class="impact" style="margin-top:.75rem" aria-live="polite"></div></div>
+    <h2>Traguardi di patrimonio</h2>
+    <div class="card" id="msCard"><p class="small" style="margin-top:0">Quanti stipendi annui vuoi avere da parte a ogni età. Contano gli stessi conti dell'obiettivo di risparmio.</p>
+      <div class="grid2"><div><label class="field" for="msPay">Mensilità all'anno</label><select class="num" id="msPay"><option value="12">12</option><option value="13">13 (+ 13ª)</option><option value="14">14 (+ 14ª)</option></select></div>
+        <div><span class="field">Stipendio annuo</span><div id="msAnn" style="font-weight:700;font-size:1.125rem;min-height:2.75rem;display:flex;align-items:center"></div></div></div>
+      <div id="msList" style="margin-top:.5rem"></div>
+      <details class="help"><summary>✎ Modifica i traguardi</summary><div id="msEdit"></div><button class="btn" id="msAdd" style="margin-top:.5rem">+ Aggiungi traguardo</button></details>
+      <p class="small" id="msNote" style="margin-bottom:0"></p></div>
     <h2>Fondi per impegni futuri</h2>
     <div class="card"><p class="small" style="margin-top:0">Somme che metti da parte per spese future: viaggio, assicurazione, regali. Per ognuno vedi quanto versare al mese.</p>
       <div id="fundSum"></div><div id="fundList"></div>
@@ -393,7 +402,7 @@ const cat0=k=>S.cats.find(c=>c.k===k)||{k,l:'Senza categoria',i:'•',g:'extra',
 const hasCat=k=>S.cats.some(c=>c.k===k);
 const newKey=l=>(l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'cat')+'-'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
 const SCHEMA=12; // versione del formato dei dati (cambia solo se cambia la struttura)
-const DEF={v:SCHEMA,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:'',goalAge:0,birth:'',mode:'week',qPer:'week',qAmt:0,work:'dip',taxPct:0,accAt:{cc:0,inv:0,liq:0},funds:[],extraPlan:[],lastBackup:0,pin:'',balHist:{}};
+const DEF={v:SCHEMA,income:0,split:[50,20,30],week:0,big:500,cats:[],rec:[],pigStart:'',pac:0,rate:.07,age:30,goal:0,acc:{cc:0,inv:0,liq:0},accIn:{cc:1,inv:1,liq:0},goalDate:'',goalAge:0,birth:'',ms:[{age:30,x:1},{age:40,x:3},{age:50,x:6},{age:60,x:8}],msPay:12,mode:'week',qPer:'week',qAmt:0,work:'dip',taxPct:0,accAt:{cc:0,inv:0,liq:0},funds:[],extraPlan:[],lastBackup:0,pin:'',balHist:{}};
 const KEY='lemiespese-v1';
 let S=structuredClone(DEF),M={},curM=ym(new Date()),undo=null;
 const $=id=>document.getElementById(id);
@@ -472,6 +481,7 @@ function migrate(v){
   for(const k of ['funds','extraPlan'])if(!Array.isArray(n[k]))n[k]=[];if(!n.balHist||typeof n.balHist!=='object')n.balHist={};
   if(!('v' in o)||o.v<SCHEMA)for(const c of n.cats){if(c.acc===undefined)c.acc=c.k==='risparmio'?'inv':c.k==='fondo'?'liq':''}
   if(!PER[o.qPer]){n.qPer=o.mode==='month'?'month':'week';n.qAmt=o.week>0?Math.round((n.qPer==='month'?o.week*52/12:o.week)*100)/100:0}n.mode=n.qPer;
+  if(!Array.isArray(n.ms))n.ms=[{age:30,x:1},{age:40,x:3},{age:50,x:6},{age:60,x:8}];if(![12,13,14].includes(+n.msPay))n.msPay=12;
   delete n.cat;n.v=SCHEMA;
   if(!Array.isArray(n.split)||n.split.length!==3)n.split=[50,20,30];n.acc={cc:0,inv:0,liq:0,...(n.acc||{})};n.accIn={cc:1,inv:1,liq:0,...(o.accIn||{})};if(!Array.isArray(n.rec))n.rec=[];
   return{S:n,M:Mm}}
@@ -677,8 +687,39 @@ function setPig(d,label){const old=S.pigStart;S.pigStart=iso(monday(pd(d)));pers
 $('pgStart').addEventListener('change',e=>{if(e.target.value)setPig(e.target.value,'dal '+pd(e.target.value).toLocaleDateString('it-IT'))});
 $('pgFirst').addEventListener('click',()=>{const ds=all().filter(x=>inQuota(x.c)).map(x=>x.d).sort();if(!ds.length){toast('Nessuna spesa nella quota di spesa da cui partire',false);return}setPig(ds[0],'dalla prima spesa ('+pd(ds[0]).toLocaleDateString('it-IT')+')')});
 $('pgToday').addEventListener('click',()=>setPig(iso(new Date()),'da questa settimana'));
-function renderGoals(){if(!typing($('v-obiettivi'))){for(const id of ['gMsg','accMsg'])$(id).textContent='';for(const el of $('v-obiettivi').querySelectorAll('.bad')){el.classList.remove('bad');el.removeAttribute('aria-invalid')}}renderPig();renderFunds();renderBalChart();const ae=document.activeElement;if(ae!==$('gDate'))$('gDate').value=S.goalDate||'';if(ae!==$('gPac'))$('gPac').value=fmt(S.pac);if(ae!==$('gBirth'))$('gBirth').value=S.birth||'';if(ae!==$('gAge'))$('gAge').value=S.goalAge||'';if(ae!==$('gRate'))$('gRate').value=fmt(S.rate*100);
-  $('gBirth').max=iso(new Date());const a=ageNow();$('gAge').disabled=!S.birth;
+// traguardi: N stipendi annui entro una certa età
+function msData(){const ann=income(ym(new Date()))*S.msPay,have=ACC.filter(([k])=>S.accIn[k]).reduce((a,[k])=>a+bal(k),0),mr=Math.pow(1+S.rate,1/12)-1,a0=ageNow();
+  return S.ms.slice().sort((a,b)=>a.age-b.age).map(m=>{const target=m.x*ann,r={...m,target,have,pct:target?Math.min(1,have/target):0};
+    if(have>=target){r.st='ok';return r}if(!S.birth){r.st='nob';return r}
+    r.due=monthAtAge(m.age);r.n=monthsUntil(r.due);if(r.n<=0||m.age<=a0){r.st='past';return r}
+    r.need=(target-have)/r.n;const g=Math.pow(1+mr,r.n);r.needR=mr?Math.max(0,(target-have*g)*mr/(g-1)):r.need;r.st=S.pac>=r.need-.005?'ok2':S.pac>=r.needR-.005?'ret':'low';return r})}
+function renderMs(){const ann=income(ym(new Date()))*S.msPay;if(document.activeElement!==$('msPay'))$('msPay').value=String(S.msPay);
+  $('msAnn').textContent=ann?`${eur(income(ym(new Date())))} × ${S.msPay} = ${eur(ann)}`:'Inserisci le entrate in Impostazioni';
+  const L=msData(),nx=L.find(m=>m.st!=='ok'&&m.st!=='past');
+  $('msList').innerHTML=!ann?'':L.map(m=>{const lab=`<b>${m.x} ${m.x===1?'stipendio annuo':'stipendi annui'}</b> entro i ${m.age} anni`;let d='',c='';
+    if(m.st==='ok'){d='✓ Traguardo raggiunto';c='ok'}
+    else if(m.st==='nob')d='Inserisci la data di nascita qui sopra per sapere quanto versare.';
+    else if(m.st==='past'){d=`Età già superata: ti mancano ${eur(m.target-m.have)}.`;c='warn'}
+    else{d=`Mancano ${eur(m.target-m.have)} in ${m.n} mesi (entro ${mName(m.due)}): <b>${eur(m.need)} al mese</b> senza rendimenti, ${eur(m.needR)} al mese con il ${fmt(S.rate*100)}% annuo.<br>`+
+      (m.st==='ok2'?`✓ Il tuo versamento mensile (${eur(S.pac)}) basta.`:m.st==='ret'?`Il tuo versamento (${eur(S.pac)}) basta solo se i rendimenti sono quelli previsti.`:`Il tuo versamento (${eur(S.pac)}) non basta: mancano ${eur(m.needR-S.pac)} al mese anche con i rendimenti.`);c=m.st==='ok2'?'ok':m.st==='ret'?'':'warn'}
+    const isN=nx&&m===nx;
+    return `<div class="ms${isN?' next':''}"><div class="t"><span>${isN?'👉 ':''}${lab}</span><b class="amt">${eur(m.target)}</b></div><div class="meter"><i style="width:${(m.pct*100).toFixed(1)}%"></i></div>
+      <div class="small"><span class="${c==='ok'?'pos':c==='warn'?'warn-t':''}">${d}</span></div>${isN&&m.n>0&&Math.abs(S.goal-m.target)>.5?`<button class="txtbtn" data-msuse="${m.age}" style="padding:.4rem 0">Usa come obiettivo di risparmio</button>`:''}</div>`}).join('');
+  if(!typing($('msEdit')))$('msEdit').innerHTML=S.ms.map((m,i)=>`<div class="msrow"><div><label class="field" for="msA${i}">Entro i … anni</label><input class="num" id="msA${i}" data-msa="${i}" inputmode="numeric" value="${m.age}"></div>
+    <div><label class="field" for="msX${i}">Stipendi annui</label><input class="num" id="msX${i}" data-msx="${i}" inputmode="decimal" value="${esc(fmt(m.x))}"></div><button class="btn" data-msdel="${i}" aria-label="Elimina il traguardo dei ${m.age} anni" style="margin:0;color:var(--red)">✕</button></div>`).join('');
+  $('msNote').textContent=`Il conto si aggiorna quando cambi entrate, saldi o versamento mensile. "Con rendimenti" ipotizza il ${fmt(S.rate*100)}% annuo su tutto il patrimonio che conta: è una stima, non una garanzia.`}
+$('msCard').addEventListener('change',e=>{const t=e.target,old=structuredClone({ms:S.ms,msPay:S.msPay});
+  if(t.id==='msPay'){S.msPay=+t.value}
+  else if(t.dataset.msa!=null){const a=parseInt(t.value,10);if(!(a>0&&a<=100)){t.classList.add('bad');toast('Scrivi un\'età tra 1 e 100',false);return}S.ms[+t.dataset.msa].age=a}
+  else if(t.dataset.msx!=null){const x=num(t.value);if(isNaN(x)||x<=0||x>100){t.classList.add('bad');toast('Scrivi quanti stipendi annui, per esempio 3',false);return}S.ms[+t.dataset.msx].x=x}
+  else return;
+  persist();undo=()=>Object.assign(S,old);t.blur();render();toast('Traguardi aggiornati',true)});
+$('msCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const old=structuredClone({ms:S.ms,goal:S.goal,goalAge:S.goalAge,goalDate:S.goalDate});
+  if(b.id==='msAdd'){const last=S.ms.slice().sort((a,b)=>a.age-b.age).pop();S.ms.push({age:Math.min(100,(last?last.age:30)+10),x:last?last.x+2:1});persist();undo=()=>Object.assign(S,old);render();toast('Traguardo aggiunto: modificalo qui sopra',true);return}
+  if(b.dataset.msdel!=null){S.ms.splice(+b.dataset.msdel,1);persist();undo=()=>Object.assign(S,old);render();toast('Traguardo eliminato',true);return}
+  if(b.dataset.msuse!=null){const m=msData().find(x=>x.age===+b.dataset.msuse);S.goal=Math.round(m.target*100)/100;S.goalAge=m.age;S.goalDate=monthAtAge(m.age);persist();undo=()=>Object.assign(S,old);render();toast(`Obiettivo: ${eur(S.goal)} entro i ${m.age} anni`,true)}});
+function renderGoals(){if(!typing($('v-obiettivi'))){for(const id of ['gMsg','accMsg'])$(id).textContent='';for(const el of $('v-obiettivi').querySelectorAll('.bad')){el.classList.remove('bad');el.removeAttribute('aria-invalid')}}renderPig();renderFunds();renderMs();renderBalChart();const ae=document.activeElement;if(ae!==$('gDate'))$('gDate').value=S.goalDate||'';if(ae!==$('gPac'))$('gPac').value=fmt(S.pac);if(ae!==$('gBirth'))$('gBirth').value=S.birth||'';if(ae!==$('gAge'))$('gAge').value=S.goalAge||'';if(ae!==$('gRate'))$('gRate').value=fmt(S.rate*100);
+  $('gBirth').max=iso(new Date());$('gBirth').min='1900-01-01';if(S.birth&&S.birth<'1900'&&!typing($('v-obiettivi'))){$('gMsg').textContent='La data di nascita salvata ha un anno a 2 cifre ('+S.birth.slice(0,4)+'): correggila, per esempio 1997.';$('gMsg').className='msg err'}const a=ageNow();$('gAge').disabled=!S.birth;
   $('gAgeNote').textContent=!S.birth?'Inserisci prima la data di nascita: poi in "Entro i … anni" scegli un\'età più alta della tua (per esempio, se hai 18 anni, 25).':(`Oggi hai ${a} anni.`+(S.goalAge&&S.goalDate?` Compi ${S.goalAge} anni a ${mName(S.goalDate)}.`:''));$('gDate').min=ym(new Date(new Date().getFullYear(),new Date().getMonth()+1,1));
   if(!typing($('accForm'))&&!typing($('gGoal').parentElement)){$('accForm').innerHTML=ACC.map(([k,l])=>`<div><label class="field" for="a-${k}">${l} (€)</label><input class="num" id="a-${k}" data-a="${k}" inputmode="decimal" value="${esc(fmt(bal(k)))}" aria-describedby="ah-${k}"><span class="small" id="ah-${k}">${esc(balHint(k))}</span>
     <label class="small" style="display:flex;gap:.45rem;align-items:center;min-height:2.75rem"><input type="checkbox" data-ai="${k}" ${S.accIn[k]?'checked':''} style="width:1.25rem;height:1.25rem"> Conta nell'obiettivo di risparmio</label></div>`).join('');$('gGoal').value=fmt(S.goal)}
@@ -693,7 +734,7 @@ function renderGoals(){if(!typing($('v-obiettivi'))){for(const id of ['gMsg','ac
 $('v-obiettivi').addEventListener('change',e=>{const t=e.target,v=num(t.value);
   if(['gPac','gRate'].includes(t.id)){if(isNaN(v)||v<0||(t.id==='gRate'&&v>30)){t.classList.add('bad');$('gMsg').textContent=t.id==='gRate'?'Il rendimento deve essere tra 0 e 30%.':'Scrivi un importo, per esempio 356.';$('gMsg').className='msg err';return}
     t.classList.remove('bad');const old={pac:S.pac,rate:S.rate};if(t.id==='gPac')S.pac=v;else S.rate=v/100;persist();undo=()=>Object.assign(S,old);t.blur();render();toast(t.id==='gPac'?`Versamento PAC: ${eur(v)} al mese`:`Rendimento: ${fmt(v)}% annuo`,true);return}
-  if(t.id==='gBirth'){const old={birth:S.birth,goalDate:S.goalDate};S.birth=t.value||'';if(S.birth&&S.goalAge)S.goalDate=monthAtAge(S.goalAge);persist();undo=()=>Object.assign(S,old);t.blur();render();toast('Data di nascita salvata',true);return}
+  if(t.id==='gBirth'){if(t.value&&(t.value<'1900-01-01'||t.value>iso(new Date()))){t.classList.add('bad');$('gMsg').textContent='Controlla l\'anno di nascita: scrivilo con 4 cifre, per esempio 1997.';$('gMsg').className='msg err';return}const old={birth:S.birth,goalDate:S.goalDate};S.birth=t.value||'';if(S.birth&&S.goalAge)S.goalDate=monthAtAge(S.goalAge);persist();undo=()=>Object.assign(S,old);t.blur();render();toast('Data di nascita salvata',true);return}
   if(t.id==='gAge'){const a=parseInt(t.value,10),now=ageNow();if(!S.birth)return;if(!(a>now&&a<=100)){t.classList.add('bad');$('gMsg').textContent=isNaN(a)?'Scrivi un\'età, per esempio '+(now+1)+'.':`Hai ${now} anni: scegli un'età futura, da ${now+1} a 100.`;$('gMsg').className='msg err';return}
     t.classList.remove('bad');$('accMsg').textContent='';const old={goalAge:S.goalAge,goalDate:S.goalDate};S.goalAge=a;S.goalDate=monthAtAge(a);persist();undo=()=>Object.assign(S,old);t.blur();render();const p=goalPlan();toast(p.n?`Entro i ${a} anni: ${eur(p.month)} al mese`:`Obiettivo entro i ${a} anni`,true);return}
   if(t.id==='gDate'){const old=S.goalDate;S.goalAge=0;S.goalDate=t.value||'';persist();undo=()=>{S.goalDate=old};t.blur();render();const p=goalPlan();toast(p.n?`Per l'obiettivo: ${eur(p.month)} al mese`:'Data dell\'obiettivo aggiornata',true);return}
@@ -1059,7 +1100,7 @@ function route(){if(location.hash==='#add'){history.replaceState(null,'','#home'
   document.querySelector('main').classList.toggle('wide',v==='set');if(v==='set'){renderSet();setSec(curSec)}else closeSNav();scrollTo(0,0)}
 addEventListener('hashchange',route);
 // aggiornamenti: avviso visibile, pulsante manuale e ricarica forzata
-const APP_VERSION='27' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
+const APP_VERSION='28' // unico numero da cambiare a ogni rilascio: lo usa anche sw.js;$('appVer').textContent='v'+APP_VERSION;
 let swReg=null,waiting=null,reloading=false;
 function umsg(t,c){$('updMsg').textContent=t;$('updMsg').className='msg '+(c||'')}
 function applyUpdate(w){reloading=false;umsg('Installo la nuova versione…');w.postMessage('skip');setTimeout(()=>{if(!reloading)location.reload()},3000)}
